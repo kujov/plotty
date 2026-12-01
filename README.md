@@ -17,7 +17,7 @@ Your agent writes a tiny JSON spec. plotty draws a chart that looks designed, th
 ## Install
 
 ```sh
-bun add -g github:kujov/plotty && claude mcp add plotty -s user -- plotty mcp
+bun add -g github:kujov/plotty && claude mcp add plotty -s user -- "$(bun pm bin -g)/plotty" mcp
 ```
 
 That's it. Ask your agent for a chart and it renders, looks at the PNG, and fixes its own mistakes.
@@ -25,11 +25,16 @@ That's it. Ask your agent for a chart and it renders, looks at the PNG, and fixe
 <details>
 <summary>Other agents and setups</summary>
 
-Any MCP client works. The server runs over stdio:
+Any MCP client works. The server runs over stdio. Use the absolute path from `bun pm bin -g`:
 
 ```json
-{ "mcpServers": { "plotty": { "command": "plotty", "args": ["mcp"] } } }
+{ "mcpServers": { "plotty": { "command": "/Users/you/.bun/bin/plotty", "args": ["mcp"] } } }
 ```
+
+To use the `plotty` CLI directly, add `$(bun pm bin -g)` to your `PATH`.
+
+Private fork? `github:` installs need a public repo. Install over SSH instead:
+`bun add -g git+ssh://git@github.com/<you>/plotty.git`
 
 Charts saved with `out` stay inside `PLOTTY_OUT_DIR`, which defaults to the folder the server starts in.
 
