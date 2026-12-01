@@ -10,11 +10,11 @@
 JSON in, a designed chart out, plus a list of what's wrong with it.<br>
 Built for performance work: flamegraphs, benchmark diffs, latency, traces.
 
-[![Bun](https://img.shields.io/badge/Bun-runtime-FBF0DF?style=flat-square&logo=bun&logoColor=black)](https://bun.sh)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](ARCHITECTURE.md)
-[![MCP](https://img.shields.io/badge/MCP-server-FF9A00?style=flat-square&logo=modelcontextprotocol&logoColor=white)](#install)
-[![Claude Code](https://img.shields.io/badge/Claude_Code-ready-D97757?style=flat-square&logo=claude&logoColor=white)](#install)
-[![MIT](https://img.shields.io/badge/license-MIT-5DBFFF?style=flat-square)](LICENSE)
+[![Bun](https://img.shields.io/badge/Bun-14151A?style=flat-square&logo=bun&logoColor=FBF0DF)](https://bun.sh)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](ARCHITECTURE.md)
+[![MCP server](https://img.shields.io/badge/MCP_server-F28C28?style=flat-square&logo=modelcontextprotocol&logoColor=white)](#install)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-D97757?style=flat-square&logo=claude&logoColor=white)](#install)
+[![MIT](https://img.shields.io/badge/MIT-4C7DD9?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
 [Install](#install) • [Perf charts](#performance-charts) • [Self-check](#the-agent-checks-its-own-work) • [Charts](#everyday-charts) • [Themes](#themes)
 
