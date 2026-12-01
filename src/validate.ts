@@ -30,6 +30,21 @@ export function suggest(input: string, options: readonly string[]): string | und
 
 const list = (xs: readonly string[]) => xs.map((x) => `"${x}"`).join(", ")
 
+const COLOR_TOKENS = ["background", "foreground", "muted", "grid", "axis"] as const
+const NUMBER_TOKENS: Record<string, [number, number]> = {
+  fontSize: [6, 48], titleSize: [8, 96], radius: [0, 32], padding: [0, 200], lineWidth: [0.5, 12],
+}
+
+/** Hex, rgb()/rgba()/hsl()/hsla() with plain numbers, or a named color. Nothing that can break out of an attribute. */
+export function isColor(v: unknown): boolean {
+  if (typeof v !== "string") return false
+  return (
+    /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ||
+    /^(?:rgba?|hsla?)\(\s*[\d.%\s,/+-]+\)$/i.test(v) ||
+    /^[a-z]{3,20}$/i.test(v)
+  )
+}
+
 /** Checks a spec. Errors block rendering; warnings do not. */
 export function validate(input: unknown): Issue[] {
   const issues: Issue[] = []
@@ -160,8 +175,20 @@ export function validate(input: unknown): Issue[] {
     }
     const t = theme as Record<string, unknown>
     if (t.base !== undefined && !(THEME_NAMES as unknown[]).includes(t.base)) err("theme.base", `"base" must be one of ${list(THEME_NAMES)}.`)
-    if (t.palette !== undefined && (!Array.isArray(t.palette) || !t.palette.every((c) => typeof c === "string"))) {
-      err("theme.palette", '"palette" must be a list of colors.', 'Example: ["#4C6EF5", "#F76707"].')
+    if (t.palette !== undefined && (!Array.isArray(t.palette) || t.palette.length === 0 || !t.palette.every(isColor))) {
+      err("theme.palette", '"palette" must be a non-empty list of colors.', 'Example: ["#4C6EF5", "#F76707"].')
+    }
+    for (const key of COLOR_TOKENS) {
+      if (t[key] !== undefined && !isColor(t[key])) err(`theme.${key}`, `"${key}" must be a color.`, 'Use hex like "#1F2937", rgb(), hsl() or a color name.')
+    }
+    for (const [key, [lo, hi]] of Object.entries(NUMBER_TOKENS)) {
+      const v = t[key]
+      if (v !== undefined && (typeof v !== "number" || !Number.isFinite(v) || v < lo || v > hi)) {
+        err(`theme.${key}`, `"${key}" must be a number from ${lo} to ${hi}.`)
+      }
+    }
+    if (t.fontFamily !== undefined && (typeof t.fontFamily !== "string" || !/^[\w\s,'"-]{1,200}$/.test(t.fontFamily))) {
+      err("theme.fontFamily", '"fontFamily" must be a CSS font list.', `Example: "Inter, Arial, sans-serif".`)
     }
   } else if (theme !== undefined) {
     err("theme", `"theme" must be a name (${list(THEME_NAMES)}) or an object of tokens.`)

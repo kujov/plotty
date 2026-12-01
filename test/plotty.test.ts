@@ -60,3 +60,14 @@ test("lint flags overlapping labels on a cramped canvas", () => {
   const r = render({ type: "bar", horizontal: true, data, x: "c", y: "v", height: 200 })
   expect(r.issues.some((i) => i.message.includes("overlap"))).toBe(true)
 })
+
+test("theme tokens cannot inject markup into the SVG", () => {
+  const evil = 'red"/><script>alert(1)</script><rect fill="'
+  const bad = render({ ...bar, theme: { background: evil, palette: [evil], fontSize: "12\"><x" } })
+  expect(bad.ok).toBe(false)
+  expect(bad.issues.map((i) => i.path)).toEqual(expect.arrayContaining(["theme.background", "theme.palette", "theme.fontSize"]))
+
+  const titled = render({ ...bar, title: '<script>alert(1)</script>', theme: { palette: ["rgb(10, 20, 30)", "teal"] } })
+  expect(titled.ok).toBe(true)
+  if (titled.ok) expect(titled.svg).not.toContain("<script>")
+})

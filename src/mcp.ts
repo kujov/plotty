@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
-import { writeFileSync } from "node:fs"
-import { resolve } from "node:path"
+import { lstatSync, writeFileSync } from "node:fs"
+import { extname, isAbsolute, relative, resolve } from "node:path"
 import { z } from "zod"
 import { SPEC_DOC } from "./docs"
 import { formatIssues, render, toPng } from "./index"
@@ -9,6 +9,23 @@ import { formatIssues, render, toPng } from "./index"
 // The spec stays loosely typed here so plotty's own validator answers, with fix hints,
 // instead of a generic schema error.
 const spec = z.record(z.string(), z.unknown()).describe("Chart spec. Call chart_schema for the reference.")
+
+// Saves are confined to one directory: the agent picks the path, so it must not reach dotfiles or code.
+const OUT_DIR = resolve(process.env.PLOTTY_OUT_DIR ?? process.cwd())
+
+/** Resolves `out` inside OUT_DIR, or returns why it was refused. */
+function outputPath(out: string): { path: string } | { error: string } {
+  const path = resolve(OUT_DIR, out)
+  const rel = relative(OUT_DIR, path)
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return { error: `"out" must stay inside ${OUT_DIR}. Set PLOTTY_OUT_DIR to change it.` }
+  if (![".png", ".svg"].includes(extname(path).toLowerCase())) return { error: '"out" must end in .png or .svg.' }
+  try {
+    if (lstatSync(path).isSymbolicLink()) return { error: `"out" is a symlink. Refusing to write through it.` }
+  } catch {
+    // Does not exist yet.
+  }
+  return { path }
+}
 
 export async function serve() {
   const server = new McpServer({ name: "plotty", version: "0.1.0" })
@@ -23,7 +40,7 @@ export async function serve() {
         "Look at the image, apply any fix hints, and render again until there are no issues.",
       inputSchema: {
         spec,
-        out: z.string().optional().describe("Optional file path to save to. .svg saves SVG, anything else saves PNG."),
+        out: z.string().optional().describe("Optional .png or .svg path, relative to the server's output directory (PLOTTY_OUT_DIR, default: its working directory)."),
         scale: z.number().min(1).max(4).optional().describe("PNG pixel density. Default 2."),
       },
     },
@@ -35,9 +52,10 @@ export async function serve() {
       const png = toPng(result.svg, scale ?? 2)
       let saved = ""
       if (out) {
-        const path = resolve(out)
-        writeFileSync(path, path.endsWith(".svg") ? result.svg : png)
-        saved = `\nSaved to ${path}.`
+        const target = outputPath(out)
+        if ("error" in target) return { isError: true, content: [{ type: "text", text: target.error }] }
+        writeFileSync(target.path, target.path.toLowerCase().endsWith(".svg") ? result.svg : png)
+        saved = `\nSaved to ${target.path}.`
       }
       return {
         content: [
