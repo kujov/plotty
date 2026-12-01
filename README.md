@@ -42,7 +42,9 @@ To use the `plotty` CLI directly, add `$(bun pm bin -g)` to your `PATH`.
 Private fork? `github:` installs need a public repo. Install over SSH instead:
 `bun add -g git+ssh://git@github.com/<you>/plotty.git`
 
-Charts saved with `out` stay inside `PLOTTY_OUT_DIR`, which defaults to the folder the server starts in.
+Charts saved with `out` stay inside `PLOTTY_OUT_DIR`. Profiles read with `profilePath` stay inside `PLOTTY_IN_DIR`, must
+end in `.cpuprofile`, `.json`, `.folded`, `.collapsed` or `.txt`, and can't sit in a dot folder. Both default to the
+folder the server starts in; point `PLOTTY_IN_DIR` at a profiles folder to narrow what an agent can read.
 
 </details>
 

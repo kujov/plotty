@@ -58,7 +58,8 @@ function folded(text: string): Profile {
     if (!line || line.startsWith("#")) continue
     const m = /^(.*)\s+(\d+(?:\.\d+)?)$/.exec(line)
     if (!m)
-      throw new ProfileError(`Folded line ${lines + 1} has no trailing count: "${line.slice(0, 60)}".`, 'Each line must be "a;b;c 123".')
+      // Errors never quote the input: a profile read from a path could be any file.
+      throw new ProfileError(`Folded line ${lines + 1} has no trailing count.`, 'Each line must be "a;b;c 123".')
     add(
       root,
       m[1]!.split(";").filter((f) => f !== ""),
@@ -97,7 +98,7 @@ function speedscope(doc: Json): Profile {
       else if (e.type === "C") stack.pop()
     }
   } else {
-    throw new ProfileError(`speedscope profile type "${String(p.type)}" is not supported.`, 'Use a "sampled" or "evented" profile.')
+    throw new ProfileError("speedscope profile type is not supported.", 'Use a "sampled" or "evented" profile.')
   }
   const unit = typeof p.unit === "string" && p.unit !== "none" ? p.unit : "samples"
   return { root: freeze(root), unit, format: "speedscope" }
@@ -157,8 +158,8 @@ export function parseProfile(input: unknown): Profile {
     if (!text.startsWith("{")) return folded(text)
     try {
       doc = JSON.parse(text)
-    } catch (e) {
-      throw new ProfileError(`Profile looks like JSON but does not parse: ${(e as Error).message}`, "Send valid JSON or folded stacks.")
+    } catch {
+      throw new ProfileError("Profile looks like JSON but does not parse.", "Send valid JSON or folded stacks.")
     }
   }
   if (typeof doc !== "object" || doc === null || Array.isArray(doc)) {

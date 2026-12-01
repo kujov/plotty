@@ -218,3 +218,29 @@ describe("perf charts", () => {
     expect(issues[0]?.message).toContain("end before they start")
   })
 })
+
+describe("profile files", () => {
+  test("readInside refuses dotfiles, other extensions and escapes", async () => {
+    const { mkdtempSync, writeFileSync, mkdirSync, symlinkSync } = await import("node:fs")
+    const { tmpdir } = await import("node:os")
+    const { join } = await import("node:path")
+    const { readInside } = await import("../src/files")
+    const root = mkdtempSync(join(tmpdir(), "plotty-"))
+    writeFileSync(join(root, ".env"), "API_KEY=secret")
+    writeFileSync(join(root, "notes.md"), "secret 1")
+    mkdirSync(join(root, ".git"))
+    writeFileSync(join(root, ".git", "x.txt"), "a 1")
+    writeFileSync(join(root, "ok.folded"), "main;a 3")
+    symlinkSync(join(root, ".env"), join(root, "sneaky.txt"))
+    for (const bad of [".env", "notes.md", ".git/x.txt", "../etc/passwd.txt", "sneaky.txt"]) {
+      expect("error" in readInside(root, bad)).toBe(true)
+    }
+    expect(readInside(root, "ok.folded")).toEqual({ text: "main;a 3" })
+  })
+
+  test("parse errors never quote the input", () => {
+    const issues = validate({ type: "flamegraph", profile: "API_KEY=supersecret" })
+    expect(JSON.stringify(issues)).not.toContain("supersecret")
+    expect(JSON.stringify(validate({ type: "flamegraph", profile: "{ API_KEY: supersecret }" }))).not.toContain("supersecret")
+  })
+})
