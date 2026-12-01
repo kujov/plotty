@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.png">
-  <img src="docs/img/logo-light.png" alt="plotty" width="520">
+  <img src="docs/img/logo-light.png" alt="plotty" width="460">
 </picture>
 
 ### Charts your AI agent can actually ship.
