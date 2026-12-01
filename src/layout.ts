@@ -11,7 +11,13 @@ export function header(spec: ChartSpec, theme: Theme, width: number, nodes: Node
   if (spec.title) {
     y += theme.titleSize * 0.9
     nodes.push({
-      kind: "text", role: "title", x: pad, y, size: theme.titleSize, weight: 600, fill: theme.foreground,
+      kind: "text",
+      role: "title",
+      x: pad,
+      y,
+      size: theme.titleSize,
+      weight: 600,
+      fill: theme.foreground,
       text: truncate(spec.title, theme.titleSize, maxW, 600),
     })
     y += theme.titleSize * 0.35
@@ -48,12 +54,37 @@ export function legend(items: LegendItem[], theme: Theme, x: number, y: number, 
       cx = x
       cy += lineH
     }
-    nodes.push({ kind: "rect", role: "legend", x: cx, y: cy, w: sw, h: sw, r: Math.min(3, theme.radius), fill: item.color, series: item.name })
-    nodes.push({ kind: "text", role: "legend", x: cx + sw + 6, y: cy + sw / 2, size, fill: theme.foreground, baseline: "middle", text: name })
+    nodes.push({
+      kind: "rect",
+      role: "legend",
+      x: cx,
+      y: cy,
+      w: sw,
+      h: sw,
+      r: Math.min(3, theme.radius),
+      fill: item.color,
+      series: item.name,
+    })
+    nodes.push({
+      kind: "text",
+      role: "legend",
+      x: cx + sw + 6,
+      y: cy + sw / 2,
+      size,
+      fill: theme.foreground,
+      baseline: "middle",
+      text: name,
+    })
     if (item.note) {
       nodes.push({
-        kind: "text", role: "legend", x: cx + sw + 6 + measure(name, size) + 5, y: cy + sw / 2, size, fill: theme.muted,
-        baseline: "middle", text: item.note,
+        kind: "text",
+        role: "legend",
+        x: cx + sw + 6 + measure(name, size) + 5,
+        y: cy + sw / 2,
+        size,
+        fill: theme.muted,
+        baseline: "middle",
+        text: item.note,
       })
     }
     cx += w + gap
@@ -70,11 +101,27 @@ export function legendColumn(items: LegendItem[], theme: Theme, x: number, y: nu
     nodes.push({ kind: "rect", role: "legend", x, y: cy, w: 10, h: 10, r: Math.min(3, theme.radius), fill: item.color, series: item.name })
     const noteW = item.note ? measure(item.note, size) + 8 : 0
     nodes.push({
-      kind: "text", role: "legend", x: x + 16, y: cy + 5, size, fill: theme.foreground, baseline: "middle",
+      kind: "text",
+      role: "legend",
+      x: x + 16,
+      y: cy + 5,
+      size,
+      fill: theme.foreground,
+      baseline: "middle",
       text: truncate(item.name, size, maxWidth - 16 - noteW),
     })
     if (item.note) {
-      nodes.push({ kind: "text", role: "legend", x: x + maxWidth, y: cy + 5, size, fill: theme.muted, baseline: "middle", anchor: "end", text: item.note })
+      nodes.push({
+        kind: "text",
+        role: "legend",
+        x: x + maxWidth,
+        y: cy + 5,
+        size,
+        fill: theme.muted,
+        baseline: "middle",
+        anchor: "end",
+        text: item.note,
+      })
     }
   })
   return items.length * lineH

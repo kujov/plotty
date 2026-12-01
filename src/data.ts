@@ -53,7 +53,10 @@ export function toCategoryData(spec: ChartSpec): CategoryData {
   const bySeries = new Map<string, (number | null)[]>()
   const add = (name: string, i: number, v: number | null) => {
     let values = bySeries.get(name)
-    if (!values) bySeries.set(name, (values = []))
+    if (!values) {
+      values = []
+      bySeries.set(name, values)
+    }
     if (v === null) {
       values[i] ??= null
       return
@@ -79,7 +82,10 @@ export function toScatterData(spec: ChartSpec): ScatterSeries[] {
   const out = new Map<string, ScatterPoint[]>()
   const push = (name: string, p: ScatterPoint) => {
     let pts = out.get(name)
-    if (!pts) out.set(name, (pts = []))
+    if (!pts) {
+      pts = []
+      out.set(name, pts)
+    }
     pts.push(p)
   }
   for (const row of spec.data) {

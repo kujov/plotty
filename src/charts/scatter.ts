@@ -48,13 +48,42 @@ export function scatter(spec: ChartSpec, theme: Theme, width: number, height: nu
 
   yTicks.forEach((t, i) => {
     const y = ys(t)
-    nodes.push({ kind: "line", role: i === 0 ? "baseline" : "grid", x1: left, x2: right, y1: y, y2: y, stroke: i === 0 ? theme.axis : theme.grid, width: 1 })
-    nodes.push({ kind: "text", role: "y-label", x: left - 10, y, size: fs, fill: theme.muted, anchor: "end", baseline: "middle", text: yLabels[i]! })
+    nodes.push({
+      kind: "line",
+      role: i === 0 ? "baseline" : "grid",
+      x1: left,
+      x2: right,
+      y1: y,
+      y2: y,
+      stroke: i === 0 ? theme.axis : theme.grid,
+      width: 1,
+    })
+    nodes.push({
+      kind: "text",
+      role: "y-label",
+      x: left - 10,
+      y,
+      size: fs,
+      fill: theme.muted,
+      anchor: "end",
+      baseline: "middle",
+      text: yLabels[i]!,
+    })
   })
   xTicks.forEach((t, i) => {
     const x = xs(t)
     if (i > 0) nodes.push({ kind: "line", role: "grid", x1: x, x2: x, y1: plotTop, y2: bottom, stroke: theme.grid, width: 1 })
-    nodes.push({ kind: "text", role: "x-label", x, y: bottom + 10, size: fs, fill: theme.muted, anchor: "middle", baseline: "hanging", text: xFmt(t) })
+    nodes.push({
+      kind: "text",
+      role: "x-label",
+      x,
+      y: bottom + 10,
+      size: fs,
+      fill: theme.muted,
+      anchor: "middle",
+      baseline: "hanging",
+      text: xFmt(t),
+    })
   })
 
   const sizes = points.map((p) => p.size).filter((s): s is number => s !== null && s >= 0)
@@ -66,8 +95,16 @@ export function scatter(spec: ChartSpec, theme: Theme, width: number, height: nu
     const color = colorAt(theme, j)
     for (const p of s.points) {
       nodes.push({
-        kind: "circle", role: "mark", series: s.name, cx: xs(p.x), cy: ys(p.y), r: dense ? 3 : radius(p.size),
-        fill: color, opacity: dense || spec.size ? 0.6 : 0.8, stroke: theme.background, width: dense ? 0 : 1,
+        kind: "circle",
+        role: "mark",
+        series: s.name,
+        cx: xs(p.x),
+        cy: ys(p.y),
+        r: dense ? 3 : radius(p.size),
+        fill: color,
+        opacity: dense || spec.size ? 0.6 : 0.8,
+        stroke: theme.background,
+        width: dense ? 0 : 1,
       })
     }
   })

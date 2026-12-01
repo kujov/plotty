@@ -1,7 +1,7 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { closeSync, constants, openSync, realpathSync, writeSync } from "node:fs"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod"
 import { SPEC_DOC } from "./docs"
 import { formatIssues, render, toPng } from "./index"
@@ -58,7 +58,12 @@ export async function serve() {
         "Look at the image, apply any fix hints, and render again until there are no issues.",
       inputSchema: {
         spec,
-        out: z.string().optional().describe("Optional .png or .svg path, relative to the server's output directory (PLOTTY_OUT_DIR, default: its working directory)."),
+        out: z
+          .string()
+          .optional()
+          .describe(
+            "Optional .png or .svg path, relative to the server's output directory (PLOTTY_OUT_DIR, default: its working directory).",
+          ),
         scale: z.number().min(1).max(4).optional().describe("PNG pixel density. Default 2."),
       },
     },

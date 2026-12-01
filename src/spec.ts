@@ -37,8 +37,22 @@ export interface ChartSpec {
 }
 
 export const SPEC_KEYS = [
-  "type", "data", "x", "y", "series", "size", "title", "subtitle", "theme", "width", "height",
-  "stacked", "horizontal", "labels", "format", "xFormat",
+  "type",
+  "data",
+  "x",
+  "y",
+  "series",
+  "size",
+  "title",
+  "subtitle",
+  "theme",
+  "width",
+  "height",
+  "stacked",
+  "horizontal",
+  "labels",
+  "format",
+  "xFormat",
 ] as const
 
 export interface Issue {

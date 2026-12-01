@@ -5,7 +5,15 @@ import { quadsOverlap, textCorners } from "../src/scene"
 import { measure } from "../src/text"
 import { validate } from "../src/validate"
 
-const bar = { type: "bar", data: [{ m: "Jan", v: 10 }, { m: "Feb", v: 20 }], x: "m", y: "v" }
+const bar = {
+  type: "bar",
+  data: [
+    { m: "Jan", v: 10 },
+    { m: "Feb", v: 20 },
+  ],
+  x: "m",
+  y: "v",
+}
 
 test("niceTicks covers the range with round steps", () => {
   expect(niceTicks(0, 71200, 5)).toEqual([0, 20000, 40000, 60000, 80000])
@@ -43,7 +51,16 @@ test("render returns svg for a valid spec and no svg for an invalid one", () => 
 
 test("every chart type renders without errors", () => {
   for (const type of ["bar", "line", "area", "scatter", "donut", "pie"]) {
-    const r = render({ type, data: [{ a: 1, b: 2 }, { a: 2, b: 5 }, { a: 3, b: 3 }], x: "a", y: "b" })
+    const r = render({
+      type,
+      data: [
+        { a: 1, b: 2 },
+        { a: 2, b: 5 },
+        { a: 3, b: 3 },
+      ],
+      x: "a",
+      y: "b",
+    })
     expect(r.issues.filter((i) => i.severity === "error")).toEqual([])
   }
 })
@@ -63,11 +80,11 @@ test("lint flags overlapping labels on a cramped canvas", () => {
 
 test("theme tokens cannot inject markup into the SVG", () => {
   const evil = 'red"/><script>alert(1)</script><rect fill="'
-  const bad = render({ ...bar, theme: { background: evil, palette: [evil], fontSize: "12\"><x" } })
+  const bad = render({ ...bar, theme: { background: evil, palette: [evil], fontSize: '12"><x' } })
   expect(bad.ok).toBe(false)
   expect(bad.issues.map((i) => i.path)).toEqual(expect.arrayContaining(["theme.background", "theme.palette", "theme.fontSize"]))
 
-  const titled = render({ ...bar, title: '<script>alert(1)</script>', theme: { palette: ["rgb(10, 20, 30)", "teal"] } })
+  const titled = render({ ...bar, title: "<script>alert(1)</script>", theme: { palette: ["rgb(10, 20, 30)", "teal"] } })
   expect(titled.ok).toBe(true)
   if (titled.ok) expect(titled.svg).not.toContain("<script>")
 })

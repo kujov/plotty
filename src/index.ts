@@ -9,9 +9,7 @@ import type { ChartSpec, Issue } from "./spec"
 import { resolveTheme } from "./theme"
 import { validate } from "./validate"
 
-export type RenderResult =
-  | { ok: true; svg: string; scene: Scene; issues: Issue[] }
-  | { ok: false; issues: Issue[] }
+export type RenderResult = { ok: true; svg: string; scene: Scene; issues: Issue[] } | { ok: false; issues: Issue[] }
 
 /** Validate, lay out, lint and render a spec to SVG. Never throws on bad specs. */
 export function render(input: unknown): RenderResult {
@@ -35,6 +33,6 @@ export function formatIssues(issues: Issue[]): string {
     .join("\n")
 }
 
-export { toPng, toSvg, validate, lint, resolveTheme }
-export { themes, THEME_NAMES, type Theme, type ThemeName } from "./theme"
 export type { ChartSpec, ChartType, Issue, NumberFormat } from "./spec"
+export { THEME_NAMES, type Theme, type ThemeName, themes } from "./theme"
+export { lint, resolveTheme, toPng, toSvg, validate }

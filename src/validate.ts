@@ -1,5 +1,5 @@
 import { num, yColumns } from "./data"
-import { CHART_TYPES, NUMBER_FORMATS, SPEC_KEYS, type ChartSpec, type Issue } from "./spec"
+import { CHART_TYPES, type ChartSpec, type Issue, NUMBER_FORMATS, SPEC_KEYS } from "./spec"
 import { THEME_KEYS, THEME_NAMES } from "./theme"
 
 function distance(a: string, b: string): number {
@@ -32,16 +32,18 @@ const list = (xs: readonly string[]) => xs.map((x) => `"${x}"`).join(", ")
 
 const COLOR_TOKENS = ["background", "foreground", "muted", "grid", "axis"] as const
 const NUMBER_TOKENS: Record<string, [number, number]> = {
-  fontSize: [6, 48], titleSize: [8, 96], radius: [0, 32], padding: [0, 200], lineWidth: [0.5, 12],
+  fontSize: [6, 48],
+  titleSize: [8, 96],
+  radius: [0, 32],
+  padding: [0, 200],
+  lineWidth: [0.5, 12],
 }
 
 /** Hex, rgb()/rgba()/hsl()/hsla() with plain numbers, or a named color. Nothing that can break out of an attribute. */
 export function isColor(v: unknown): boolean {
   if (typeof v !== "string") return false
   return (
-    /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ||
-    /^(?:rgba?|hsla?)\(\s*[\d.%\s,/+-]+\)$/i.test(v) ||
-    /^[a-z]{3,20}$/i.test(v)
+    /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) || /^(?:rgba?|hsla?)\(\s*[\d.%\s,/+-]+\)$/i.test(v) || /^[a-z]{3,20}$/i.test(v)
   )
 }
 
@@ -79,7 +81,7 @@ export function validate(input: unknown): Issue[] {
     return issues
   }
   if (!data.every((r) => typeof r === "object" && r !== null && !Array.isArray(r))) {
-    err("data", "Every item in \"data\" must be an object.", 'Use rows like {"month":"Jan","sales":120}, not arrays or numbers.')
+    err("data", 'Every item in "data" must be an object.', 'Use rows like {"month":"Jan","sales":120}, not arrays or numbers.')
     return issues
   }
   const rows = data as Record<string, unknown>[]
@@ -99,7 +101,11 @@ export function validate(input: unknown): Issue[] {
     const values = rows.map((r) => r[value]).filter((v) => v !== null && v !== undefined && v !== "")
     const bad = values.filter((v) => num(v) === null)
     if (bad.length) {
-      err(path, `Column "${value}" has ${bad.length} non-numeric value(s), e.g. ${JSON.stringify(bad[0])}.`, "Send numbers, or null for missing values.")
+      err(
+        path,
+        `Column "${value}" has ${bad.length} non-numeric value(s), e.g. ${JSON.stringify(bad[0])}.`,
+        "Send numbers, or null for missing values.",
+      )
     } else if (values.some((v) => typeof v === "string")) {
       warn(path, `Column "${value}" holds numbers as strings. They were converted.`, "Send plain numbers.")
     }
@@ -109,7 +115,9 @@ export function validate(input: unknown): Issue[] {
 
   if (Array.isArray(spec.y)) {
     if (spec.y.length === 0) err("y", '"y" must not be empty.')
-    spec.y.forEach((col, i) => checkColumn(`y[${i}]`, col, true))
+    spec.y.forEach((col, i) => {
+      checkColumn(`y[${i}]`, col, true)
+    })
   } else {
     checkColumn("y", spec.y, true)
   }
@@ -174,12 +182,14 @@ export function validate(input: unknown): Issue[] {
       warn(`theme.${key}`, `Unknown theme token "${key}" is ignored.`, s ? `Did you mean "${s}"?` : `Tokens: ${list(allowed)}.`)
     }
     const t = theme as Record<string, unknown>
-    if (t.base !== undefined && !(THEME_NAMES as unknown[]).includes(t.base)) err("theme.base", `"base" must be one of ${list(THEME_NAMES)}.`)
+    if (t.base !== undefined && !(THEME_NAMES as unknown[]).includes(t.base))
+      err("theme.base", `"base" must be one of ${list(THEME_NAMES)}.`)
     if (t.palette !== undefined && (!Array.isArray(t.palette) || t.palette.length === 0 || !t.palette.every(isColor))) {
       err("theme.palette", '"palette" must be a non-empty list of colors.', 'Example: ["#4C6EF5", "#F76707"].')
     }
     for (const key of COLOR_TOKENS) {
-      if (t[key] !== undefined && !isColor(t[key])) err(`theme.${key}`, `"${key}" must be a color.`, 'Use hex like "#1F2937", rgb(), hsl() or a color name.')
+      if (t[key] !== undefined && !isColor(t[key]))
+        err(`theme.${key}`, `"${key}" must be a color.`, 'Use hex like "#1F2937", rgb(), hsl() or a color name.')
     }
     for (const [key, [lo, hi]] of Object.entries(NUMBER_TOKENS)) {
       const v = t[key]

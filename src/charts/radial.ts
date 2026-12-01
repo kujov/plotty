@@ -1,6 +1,6 @@
 import { toCategoryData } from "../data"
 import { formatter } from "../format"
-import { colorAt, header, legend, legendColumn, type LegendItem } from "../layout"
+import { colorAt, header, type LegendItem, legend, legendColumn } from "../layout"
 import type { Node, Scene } from "../scene"
 import type { ChartSpec } from "../spec"
 import { measure } from "../text"
@@ -59,16 +59,42 @@ export function radial(spec: ChartSpec, theme: Theme, width: number, height: num
     if (v <= 0 || total === 0) return
     const sweep = (v / total) * Math.PI * 2
     nodes.push({
-      kind: "path", role: "mark", series: categories[i], d: arc(cx, cy, hole, r, a, a + sweep),
-      fill: colorAt(theme, i), stroke: theme.background, width: values.filter((x) => x > 0).length > 1 ? 2 : 0,
+      kind: "path",
+      role: "mark",
+      series: categories[i],
+      d: arc(cx, cy, hole, r, a, a + sweep),
+      fill: colorAt(theme, i),
+      stroke: theme.background,
+      width: values.filter((x) => x > 0).length > 1 ? 2 : 0,
     })
     a += sweep
   })
 
   if (hole > 0) {
     const size = Math.round(Math.min(theme.titleSize * 1.6, hole * 0.42))
-    nodes.push({ kind: "text", role: "center-label", x: cx, y: cy - 2, size, weight: 600, fill: theme.foreground, anchor: "middle", baseline: "alphabetic", text: fmt(total) })
-    nodes.push({ kind: "text", role: "center-label", x: cx, y: cy + 6, size: fs, fill: theme.muted, anchor: "middle", baseline: "hanging", text: "Total" })
+    nodes.push({
+      kind: "text",
+      role: "center-label",
+      x: cx,
+      y: cy - 2,
+      size,
+      weight: 600,
+      fill: theme.foreground,
+      anchor: "middle",
+      baseline: "alphabetic",
+      text: fmt(total),
+    })
+    nodes.push({
+      kind: "text",
+      role: "center-label",
+      x: cx,
+      y: cy + 6,
+      size: fs,
+      fill: theme.muted,
+      anchor: "middle",
+      baseline: "hanging",
+      text: "Total",
+    })
   }
   return scene(theme, width, height, nodes)
 }

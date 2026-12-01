@@ -7,7 +7,9 @@ const dir = join(import.meta.dir, "specs")
 const out = join(import.meta.dir, "out")
 mkdirSync(out, { recursive: true })
 
-for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+for (const file of readdirSync(dir)
+  .filter((f) => f.endsWith(".json"))
+  .sort()) {
   const spec = JSON.parse(readFileSync(join(dir, file), "utf8"))
   const result = render(spec)
   const name = file.replace(/\.json$/, "")

@@ -16,7 +16,9 @@ function node(n: Node): string {
     case "line":
       return `<line x1="${a(n.x1)}" y1="${a(n.y1)}" x2="${a(n.x2)}" y2="${a(n.y2)}" stroke="${a(n.stroke)}" stroke-width="${a(n.width)}"${n.dash ? ` stroke-dasharray="${a(n.dash)}"` : ""} shape-rendering="crispEdges"/>`
     case "path": {
-      const stroke = n.stroke ? ` stroke="${a(n.stroke)}" stroke-width="${a(n.width ?? 1)}" stroke-linejoin="round" stroke-linecap="round"` : ""
+      const stroke = n.stroke
+        ? ` stroke="${a(n.stroke)}" stroke-width="${a(n.width ?? 1)}" stroke-linejoin="round" stroke-linecap="round"`
+        : ""
       return `<path d="${a(n.d)}" fill="${a(n.fill ?? "none")}"${stroke}${n.opacity !== undefined ? ` opacity="${a(n.opacity)}"` : ""}/>`
     }
     case "circle": {
@@ -25,7 +27,10 @@ function node(n: Node): string {
     }
     case "text": {
       const attrs = [
-        `x="${a(n.x)}"`, `y="${a(n.y)}"`, `font-size="${a(n.size)}"`, `fill="${a(n.fill)}"`,
+        `x="${a(n.x)}"`,
+        `y="${a(n.y)}"`,
+        `font-size="${a(n.size)}"`,
+        `fill="${a(n.fill)}"`,
         n.weight && n.weight !== 400 ? `font-weight="${a(n.weight)}"` : "",
         n.anchor && n.anchor !== "start" ? `text-anchor="${n.anchor}"` : "",
         n.baseline && BASELINE[n.baseline] ? `dominant-baseline="${BASELINE[n.baseline]}"` : "",
@@ -39,7 +44,10 @@ function node(n: Node): string {
 export function toSvg(scene: Scene): string {
   const defs = scene.gradients.length
     ? `<defs>${scene.gradients
-        .map((g) => `<linearGradient id="${a(g.id)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a(g.color)}" stop-opacity="${a(g.from)}"/><stop offset="1" stop-color="${a(g.color)}" stop-opacity="${a(g.to)}"/></linearGradient>`)
+        .map(
+          (g) =>
+            `<linearGradient id="${a(g.id)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a(g.color)}" stop-opacity="${a(g.from)}"/><stop offset="1" stop-color="${a(g.color)}" stop-opacity="${a(g.to)}"/></linearGradient>`,
+        )
         .join("")}</defs>`
     : ""
   return (

@@ -1,1 +1,1 @@
-{"type":"bars","data":[{"month":"Jan","sales":"12"}],"x":"mnth","y":"sales","colour":"red","theme":"drak"}
+{ "type": "bars", "data": [{ "month": "Jan", "sales": "12" }], "x": "mnth", "y": "sales", "colour": "red", "theme": "drak" }

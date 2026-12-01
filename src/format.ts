@@ -3,7 +3,10 @@ import type { NumberFormat } from "./spec"
 const cache = new Map<string, Intl.NumberFormat>()
 function nf(key: string, opts: Intl.NumberFormatOptions) {
   let f = cache.get(key)
-  if (!f) cache.set(key, (f = new Intl.NumberFormat("en-US", opts)))
+  if (!f) {
+    f = new Intl.NumberFormat("en-US", opts)
+    cache.set(key, f)
+  }
   return f
 }
 

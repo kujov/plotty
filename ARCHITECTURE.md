@@ -51,7 +51,7 @@ before any output format. That buys three things:
 | `src/data.ts` | Wide or long rows to series. Coerces numeric strings. |
 | `src/theme.ts` | Theme tokens and presets (`light`, `dark`). |
 | `src/scale.ts` | Nice ticks, linear and band scales. |
-| `src/text.ts` | Font-free text measurement and truncation. |
+| `src/text.ts` | Text measurement with bundled Inter metrics, and truncation. |
 | `src/format.ts` | Number formats: `auto`, `number`, `compact`, `percent`, `currency`. |
 | `src/layout.ts` | Header (title, subtitle) and legend. |
 | `src/charts/` | One module per chart family. Spec + theme to scene nodes. |
@@ -59,7 +59,7 @@ before any output format. That buys three things:
 | `src/lint.ts` | Geometry and design checks on the scene. |
 | `src/render/` | Scene to SVG, SVG to PNG. |
 | `src/index.ts` | Library entry: `render(spec)`. |
-| `src/cli.ts` | `plotty render | lint | schema | mcp`. |
+| `src/cli.ts` | `plotty render`, `lint`, `schema`, `mcp`. |
 | `src/mcp.ts` | MCP server: `render_chart`, `lint_chart`, `chart_schema`. |
 
 ## Spec (v0)

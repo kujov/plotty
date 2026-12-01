@@ -1,4 +1,4 @@
-import { toCategoryData, type Series } from "../data"
+import { type Series, toCategoryData } from "../data"
 import { formatter } from "../format"
 import { colorAt, header, legend } from "../layout"
 import { band, linear, niceTicks } from "../scale"
@@ -86,8 +86,7 @@ function verticalChart(ctx: Ctx, gradients: Gradient[]) {
   let left = pad + Math.max(...tickLabels.map((t) => measure(t, fs))) + 10
   const right = width - pad
   const n = categories.length
-  const makeBand = () =>
-    isBar ? band(n, left, right, series.length > 1 && !stacked ? 0.22 : 0.32, 0.14) : band(n, left, right, 0, 0)
+  const makeBand = () => (isBar ? band(n, left, right, series.length > 1 && !stacked ? 0.22 : 0.32, 0.14) : band(n, left, right, 0, 0))
   let b = makeBand()
 
   // X labels: straight if they fit, tilted if not, thinned if even tilted ones collide.
@@ -113,16 +112,47 @@ function verticalChart(ctx: Ctx, gradients: Gradient[]) {
   ticks.forEach((t, i) => {
     const y = ys(t)
     if (t !== 0) nodes.push({ kind: "line", role: "grid", x1: left, x2: right, y1: y, y2: y, stroke: theme.grid, width: 1 })
-    nodes.push({ kind: "text", role: "y-label", x: left - 10, y, size: fs, fill: theme.muted, anchor: "end", baseline: "middle", text: tickLabels[i]! })
+    nodes.push({
+      kind: "text",
+      role: "y-label",
+      x: left - 10,
+      y,
+      size: fs,
+      fill: theme.muted,
+      anchor: "end",
+      baseline: "middle",
+      text: tickLabels[i]!,
+    })
   })
 
   labels.forEach((label, i) => {
     if (i % every !== 0) return
     const x = b.center(i)
     if (tilted) {
-      nodes.push({ kind: "text", role: "x-label", x: x + 3, y: bottom + 10, size: fs, fill: theme.muted, anchor: "end", baseline: "hanging", rotate: -TILT, text: label })
+      nodes.push({
+        kind: "text",
+        role: "x-label",
+        x: x + 3,
+        y: bottom + 10,
+        size: fs,
+        fill: theme.muted,
+        anchor: "end",
+        baseline: "hanging",
+        rotate: -TILT,
+        text: label,
+      })
     } else {
-      nodes.push({ kind: "text", role: "x-label", x, y: bottom + 10, size: fs, fill: theme.muted, anchor: "middle", baseline: "hanging", text: label })
+      nodes.push({
+        kind: "text",
+        role: "x-label",
+        x,
+        y: bottom + 10,
+        size: fs,
+        fill: theme.muted,
+        anchor: "middle",
+        baseline: "hanging",
+        text: label,
+      })
     }
   })
 
@@ -166,14 +196,26 @@ function bars(ctx: Ctx, b: ReturnType<typeof band>, ys: (v: number) => number) {
       const corners = v >= 0 ? [r, r, 0, 0] : [0, 0, r, r]
       const color = colorAt(theme, j)
       nodes.push({
-        kind: "path", role: "mark", series: s.name, d: roundRect(x, Math.min(y0, y1), w, Math.abs(y1 - y0), corners), fill: color,
+        kind: "path",
+        role: "mark",
+        series: s.name,
+        d: roundRect(x, Math.min(y0, y1), w, Math.abs(y1 - y0), corners),
+        fill: color,
         ...(stacked && { stroke: theme.background, width: 1 }),
       })
       if (ctx.showLabels && !stacked) {
         const y = v >= 0 ? y1 - 6 : y1 + 6
         labels.push({
-          kind: "text", role: "value-label", x: x + w / 2, y, size: theme.fontSize, weight: 500, fill: theme.foreground,
-          anchor: "middle", baseline: v >= 0 ? "alphabetic" : "hanging", text: fmt(v),
+          kind: "text",
+          role: "value-label",
+          x: x + w / 2,
+          y,
+          size: theme.fontSize,
+          weight: 500,
+          fill: theme.foreground,
+          anchor: "middle",
+          baseline: v >= 0 ? "alphabetic" : "hanging",
+          text: fmt(v),
         })
       }
     })
@@ -190,7 +232,17 @@ function lines(ctx: Ctx, b: ReturnType<typeof band>, ys: (v: number) => number) 
     if (!dots) return
     s.values.forEach((v, i) => {
       if (v === null) return
-      nodes.push({ kind: "circle", role: "mark", series: s.name, cx: b.center(i), cy: ys(v), r: 3.25, fill: color, stroke: theme.background, width: 1.5 })
+      nodes.push({
+        kind: "circle",
+        role: "mark",
+        series: s.name,
+        cx: b.center(i),
+        cy: ys(v),
+        r: 3.25,
+        fill: color,
+        stroke: theme.background,
+        width: 1.5,
+      })
     })
   })
 }
@@ -203,10 +255,13 @@ function areas(ctx: Ctx, b: ReturnType<typeof band>, ys: (v: number) => number, 
       const color = colorAt(theme, j)
       const lower = [...floor]
       const upper = floor.map((v, i) => v + (s.values[i] ?? 0))
-      upper.forEach((v, i) => (floor[i] = v))
+      floor.splice(0, floor.length, ...upper)
       const forward = upper.map((v, i) => `${i ? "L" : "M"}${f(b.center(i))},${f(ys(v))}`).join("")
-      const back = lower.map((v, i) => `L${f(b.center(i))},${f(ys(v))}`).reverse().join("")
-      nodes.push({ kind: "path", role: "mark", series: s.name, d: forward + back + "Z", fill: color, opacity: 0.88 })
+      const back = lower
+        .map((v, i) => `L${f(b.center(i))},${f(ys(v))}`)
+        .reverse()
+        .join("")
+      nodes.push({ kind: "path", role: "mark", series: s.name, d: `${forward + back}Z`, fill: color, opacity: 0.88 })
       nodes.push({ kind: "path", role: "mark", series: s.name, d: polyline(upper, b.center, ys), stroke: color, width: 1.5 })
     })
     return
@@ -251,7 +306,9 @@ function horizontalBars(ctx: Ctx) {
   const fs = theme.fontSize
   const labels = categories.map((c) => truncate(c, fs, width * 0.3))
   const left = pad + Math.max(...labels.map((l) => measure(l, fs))) + 12
-  const valueW = ctx.showLabels ? Math.max(...series.flatMap((s) => s.values.map((v) => (v === null ? 0 : measure(fmt(v), fs, 500))))) + 10 : 0
+  const valueW = ctx.showLabels
+    ? Math.max(...series.flatMap((s) => s.values.map((v) => (v === null ? 0 : measure(fmt(v), fs, 500))))) + 10
+    : 0
   const right = width - pad - valueW
   const bottom = height - pad - fs - 10
   const plotTop = ctx.top + 4
@@ -265,10 +322,30 @@ function horizontalBars(ctx: Ctx) {
   for (const t of ticks) {
     const x = xs(t)
     if (t !== 0) nodes.push({ kind: "line", role: "grid", x1: x, x2: x, y1: plotTop, y2: bottom, stroke: theme.grid, width: 1 })
-    nodes.push({ kind: "text", role: "x-label", x, y: bottom + 10, size: fs, fill: theme.muted, anchor: "middle", baseline: "hanging", text: fmt(t) })
+    nodes.push({
+      kind: "text",
+      role: "x-label",
+      x,
+      y: bottom + 10,
+      size: fs,
+      fill: theme.muted,
+      anchor: "middle",
+      baseline: "hanging",
+      text: fmt(t),
+    })
   }
   labels.forEach((label, i) => {
-    nodes.push({ kind: "text", role: "y-label", x: left - 12, y: b.center(i), size: fs, fill: theme.muted, anchor: "end", baseline: "middle", text: label })
+    nodes.push({
+      kind: "text",
+      role: "y-label",
+      x: left - 12,
+      y: b.center(i),
+      size: fs,
+      fill: theme.muted,
+      anchor: "end",
+      baseline: "middle",
+      text: label,
+    })
   })
 
   const groups = stacked ? 1 : series.length
@@ -299,13 +376,25 @@ function horizontalBars(ctx: Ctx) {
       const r = !stacked || j === (v >= 0 ? lastPos : lastNeg) ? Math.min(theme.radius, h / 2) : 0
       const corners = v >= 0 ? [0, r, r, 0] : [r, 0, 0, r]
       nodes.push({
-        kind: "path", role: "mark", series: s.name, d: roundRect(Math.min(x0, x1), y, Math.abs(x1 - x0), h, corners), fill: colorAt(theme, j),
+        kind: "path",
+        role: "mark",
+        series: s.name,
+        d: roundRect(Math.min(x0, x1), y, Math.abs(x1 - x0), h, corners),
+        fill: colorAt(theme, j),
         ...(stacked && { stroke: theme.background, width: 1 }),
       })
       if (ctx.showLabels && !stacked) {
         valueLabels.push({
-          kind: "text", role: "value-label", x: v >= 0 ? x1 + 6 : x1 - 6, y: y + h / 2, size: fs, weight: 500, fill: theme.foreground,
-          anchor: v >= 0 ? "start" : "end", baseline: "middle", text: fmt(v),
+          kind: "text",
+          role: "value-label",
+          x: v >= 0 ? x1 + 6 : x1 - 6,
+          y: y + h / 2,
+          size: fs,
+          weight: 500,
+          fill: theme.foreground,
+          anchor: v >= 0 ? "start" : "end",
+          baseline: "middle",
+          text: fmt(v),
         })
       }
     })

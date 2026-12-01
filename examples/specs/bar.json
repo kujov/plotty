@@ -1,1 +1,16 @@
-{"type":"bar","title":"Monthly revenue","subtitle":"2026, USD","data":[{"month":"Jan","revenue":42000},{"month":"Feb","revenue":51000},{"month":"Mar","revenue":47500},{"month":"Apr","revenue":63000},{"month":"May","revenue":71200},{"month":"Jun","revenue":68900}],"x":"month","y":"revenue","format":"currency"}
+{
+  "type": "bar",
+  "title": "Monthly revenue",
+  "subtitle": "2026, USD",
+  "data": [
+    { "month": "Jan", "revenue": 42000 },
+    { "month": "Feb", "revenue": 51000 },
+    { "month": "Mar", "revenue": 47500 },
+    { "month": "Apr", "revenue": 63000 },
+    { "month": "May", "revenue": 71200 },
+    { "month": "Jun", "revenue": 68900 }
+  ],
+  "x": "month",
+  "y": "revenue",
+  "format": "currency"
+}

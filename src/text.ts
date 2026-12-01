@@ -14,7 +14,8 @@ function font(weight: Weight): opentype.Font {
   let f = fonts.get(weight)
   if (!f) {
     const buf = readFileSync(fileURLToPath(new URL(`../fonts/${WEIGHTS[weight]}`, import.meta.url)))
-    fonts.set(weight, (f = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))))
+    f = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
+    fonts.set(weight, f)
   }
   return f
 }
@@ -47,6 +48,6 @@ export function measure(text: string, size: number, weight?: number): number {
 export function truncate(text: string, size: number, maxWidth: number, weight?: number): string {
   if (measure(text, size, weight) <= maxWidth) return text
   let out = text
-  while (out.length > 1 && measure(out + "…", size, weight) > maxWidth) out = out.slice(0, -1)
-  return out.trimEnd() + "…"
+  while (out.length > 1 && measure(`${out}…`, size, weight) > maxWidth) out = out.slice(0, -1)
+  return `${out.trimEnd()}…`
 }

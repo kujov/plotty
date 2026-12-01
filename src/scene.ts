@@ -1,8 +1,6 @@
 import { measure } from "./text"
 
-export type Role =
-  | "title" | "subtitle" | "legend" | "x-label" | "y-label" | "value-label" | "center-label"
-  | "grid" | "baseline" | "mark"
+export type Role = "title" | "subtitle" | "legend" | "x-label" | "y-label" | "value-label" | "center-label" | "grid" | "baseline" | "mark"
 
 interface Base {
   role?: Role
@@ -16,8 +14,15 @@ export type Node =
   | (Base & { kind: "path"; d: string; fill?: string; stroke?: string; width?: number; opacity?: number })
   | (Base & { kind: "circle"; cx: number; cy: number; r: number; fill: string; stroke?: string; width?: number; opacity?: number })
   | (Base & {
-      kind: "text"; x: number; y: number; text: string; size: number; fill: string
-      weight?: number; anchor?: "start" | "middle" | "end"; baseline?: "alphabetic" | "middle" | "hanging"
+      kind: "text"
+      x: number
+      y: number
+      text: string
+      size: number
+      fill: string
+      weight?: number
+      anchor?: "start" | "middle" | "end"
+      baseline?: "alphabetic" | "middle" | "hanging"
       /** Degrees, around (x, y). */
       rotate?: number
     })
@@ -51,7 +56,12 @@ export function textCorners(t: TextNode): Point[] {
   const a = ((t.rotate ?? 0) * Math.PI) / 180
   const cos = Math.cos(a)
   const sin = Math.sin(a)
-  const pts: Point[] = [[left, top], [left + w, top], [left + w, top + h], [left, top + h]]
+  const pts: Point[] = [
+    [left, top],
+    [left + w, top],
+    [left + w, top + h],
+    [left, top + h],
+  ]
   return pts.map(([px, py]) => [t.x + px * cos - py * sin, t.y + px * sin + py * cos])
 }
 

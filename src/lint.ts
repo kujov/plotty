@@ -1,4 +1,4 @@
-import { quadsOverlap, textCorners, type Scene, type TextNode } from "./scene"
+import { quadsOverlap, type Scene, type TextNode, textCorners } from "./scene"
 import type { ChartSpec, Issue } from "./spec"
 import type { Theme } from "./theme"
 
@@ -21,8 +21,13 @@ export function contrast(a: string, b: string): number | null {
 }
 
 const ROLE_NAMES: Record<string, string> = {
-  "x-label": "x-axis label", "y-label": "y-axis label", "value-label": "value label",
-  legend: "legend entry", title: "title", subtitle: "subtitle", "center-label": "center label",
+  "x-label": "x-axis label",
+  "y-label": "y-axis label",
+  "value-label": "value label",
+  legend: "legend entry",
+  title: "title",
+  subtitle: "subtitle",
+  "center-label": "center label",
 }
 
 const OVERLAP_FIX: Record<string, string> = {
@@ -54,9 +59,7 @@ export function lint(scene: Scene, spec: ChartSpec, theme: Theme): Issue[] {
     warn(`${count} pair(s) of ${what}.`, OVERLAP_FIX[a] ?? OVERLAP_FIX[b])
   }
 
-  const clipped = texts.filter((_, i) =>
-    boxes[i]!.some(([x, y]) => x < -1 || y < -1 || x > scene.width + 1 || y > scene.height + 1),
-  )
+  const clipped = texts.filter((_, i) => boxes[i]!.some(([x, y]) => x < -1 || y < -1 || x > scene.width + 1 || y > scene.height + 1))
   if (clipped.length) {
     warn(`${clipped.length} label(s) run past the canvas edge, e.g. "${clipped[0]!.text}".`, 'Raise "width"/"height" or shorten labels.')
   }
@@ -64,13 +67,23 @@ export function lint(scene: Scene, spec: ChartSpec, theme: Theme): Issue[] {
   const markColors = new Set<string>()
   for (const n of scene.nodes) {
     if (n.role !== "mark") continue
-    const c = n.kind === "path" ? (n.fill?.startsWith("url(") ? n.stroke : n.fill ?? n.stroke) : n.kind === "circle" || n.kind === "rect" ? n.fill : undefined
+    const c =
+      n.kind === "path"
+        ? n.fill?.startsWith("url(")
+          ? n.stroke
+          : (n.fill ?? n.stroke)
+        : n.kind === "circle" || n.kind === "rect"
+          ? n.fill
+          : undefined
     if (c) markColors.add(c)
   }
   for (const c of markColors) {
     const ratio = contrast(c, scene.background)
     if (ratio !== null && ratio < 1.6) {
-      warn(`Color ${c} is nearly invisible on background ${scene.background} (contrast ${ratio.toFixed(2)}:1).`, "Pick a darker or lighter palette color.")
+      warn(
+        `Color ${c} is nearly invisible on background ${scene.background} (contrast ${ratio.toFixed(2)}:1).`,
+        "Pick a darker or lighter palette color.",
+      )
     }
   }
   for (const key of ["foreground", "muted"] as const) {
@@ -82,17 +95,22 @@ export function lint(scene: Scene, spec: ChartSpec, theme: Theme): Issue[] {
 
   const seriesNames = new Set(scene.nodes.filter((n) => n.role === "mark" && n.series !== undefined).map((n) => n.series))
   if (spec.type === "donut" || spec.type === "pie") {
-    if (seriesNames.size > 7) warn(`${seriesNames.size} slices are hard to compare.`, 'Group small slices into "Other", or use type "bar" with "horizontal": true.')
+    if (seriesNames.size > 7)
+      warn(`${seriesNames.size} slices are hard to compare.`, 'Group small slices into "Other", or use type "bar" with "horizontal": true.')
   } else if (seriesNames.size > 8) {
     warn(`${seriesNames.size} series are hard to tell apart.`, "Show the top series and group the rest, or split into several charts.")
   }
   if (seriesNames.size > theme.palette.length) {
-    warn(`${seriesNames.size} series but only ${theme.palette.length} palette colors, so colors repeat.`, "Add colors to theme.palette or reduce series.")
+    warn(
+      `${seriesNames.size} series but only ${theme.palette.length} palette colors, so colors repeat.`,
+      "Add colors to theme.palette or reduce series.",
+    )
   }
 
   const categories = new Set(spec.data.map((r) => String(r[spec.x] ?? ""))).size
   if (spec.type === "bar" && categories > 40) warn(`${categories} bars are too dense to read.`, 'Aggregate the data, or use type "line".')
-  if ((spec.type === "line" || spec.type === "area") && categories < 2) warn("A line needs at least 2 points.", 'Use type "bar" for a single value.')
+  if ((spec.type === "line" || spec.type === "area") && categories < 2)
+    warn("A line needs at least 2 points.", 'Use type "bar" for a single value.')
 
   return issues
 }
