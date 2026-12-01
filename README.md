@@ -2,10 +2,8 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.png">
-  <img src="docs/img/logo-light.png" alt="The word plotty drawn as points on a scatter plot" width="640">
+  <img src="docs/img/logo-light.png" alt="plotty" width="520">
 </picture>
-
-<sub>The logo is a plotty scatter chart. <a href="scripts/logo.ts">Here's the spec.</a></sub>
 
 ### Beautiful charts for AI agents. JSON in, a designed chart out, plus what's wrong with it.
 
