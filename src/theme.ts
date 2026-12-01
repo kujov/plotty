@@ -52,7 +52,8 @@ const light: Theme = {
   gridDash: "",
   axis: "#D4D4D8",
   neutral: "#C4C4CB",
-  palette: ["#2563EB", "#A1A1AA", "#7C3AED", "#EA580C", "#059669", "#DB2777", "#0891B2", "#CA8A04"],
+  // OKLCH-even: every hue at the same perceived lightness, gray second for "before" or "other".
+  palette: ["#4C7DD9", "#9C9CA6", "#DF6A55", "#1A9951", "#AF5BAD", "#A67700", "#0097AA", "#C8536F"],
   titleMark: "",
   positive: "#16A34A",
   negative: "#DC2626",
@@ -77,7 +78,7 @@ const dark: Theme = {
   grid: "#27272A",
   axis: "#3F3F46",
   neutral: "#52525B",
-  palette: ["#5AA9FF", "#8B8B92", "#B57CF0", "#F59E4C", "#34D399", "#F472B6", "#22D3EE", "#EAB308"],
+  palette: ["#83B0FF", "#8B8B92", "#F8907C", "#6BC987", "#DD92DB", "#D7A94F", "#00C8D8", "#F68CA1"],
   positive: "#4ADE80",
   negative: "#F87171",
 }

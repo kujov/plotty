@@ -25,6 +25,8 @@ export type Node =
       baseline?: "alphabetic" | "middle" | "hanging"
       /** Degrees, around (x, y). */
       rotate?: number
+      /** Overrides the scene font, e.g. mono labels in a sans chart. */
+      font?: FontName
     })
 
 export type TextNode = Extract<Node, { kind: "text" }>
@@ -63,7 +65,7 @@ export type Point = [number, number]
 
 /** The 4 corners of a text node's box, rotation applied. */
 export function textCorners(t: TextNode, font: FontName): Point[] {
-  const w = measure(t.text, t.size, t.weight, font)
+  const w = measure(t.text, t.size, t.weight, t.font ?? font)
   const h = t.size * 1.15
   const left = t.anchor === "middle" ? -w / 2 : t.anchor === "end" ? -w : 0
   const top = t.baseline === "middle" ? -h / 2 : t.baseline === "hanging" ? -t.size * 0.1 : -t.size * 0.9

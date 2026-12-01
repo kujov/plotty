@@ -1,9 +1,9 @@
-import { mix, textOn } from "../color"
+import { hash, mix, oklch, textOn } from "../color"
 import { header, type LegendItem } from "../layout"
 import { depth, type Frame, findFrame, parseProfile } from "../profile"
 import type { Node, Scene } from "../scene"
 import type { ChartSpec } from "../spec"
-import { typeface } from "../text"
+import { type FontName, typeface } from "../text"
 import { isDark, type Theme } from "../theme"
 import { scene } from "./common"
 
@@ -28,7 +28,7 @@ function pct(v: number): string {
  * and blue where it shrank; with `normalize`, it compares shares of each profile's total instead.
  */
 export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHeight?: number): Scene {
-  const { truncate, measure } = typeface(theme.font)
+  const { truncate } = typeface(theme.font)
   const nodes: Node[] = []
   const notes: { message: string; fix?: string }[] = []
   const pad = theme.padding
@@ -71,7 +71,11 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
     top += fs + 14
   }
 
-  const rowH = fs + 11
+  // Frame labels are code, so they use mono at a compact size, like profiler UIs.
+  const labelFont: FontName = "mono"
+  const mono = typeface(labelFont)
+  const ls = Math.max(9, fs - 1)
+  const rowH = ls + 8
   const levels = depth(root)
   // Fit the stack: a shallow tree gets a short card, not a gap above the frames.
   const height = fixedHeight ?? Math.min(2400, Math.ceil(top + levels * rowH + pad))
@@ -86,7 +90,13 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
   const plotW = width - pad * 2
   const k = plotW / (root.total || 1)
   const base = mix(theme.background, theme.neutral, dark ? 0.75 : 0.6)
-  const accent = theme.palette[0]!
+
+  // Each package (the name before the first "." "::" "/" or "#") gets a stable hue, so
+  // db.* frames match across charts and runs. Hotter frames are brighter and more saturated.
+  const pkg = (name: string) => name.split(/\.|::|\/|#/)[0] || name
+  const hueOf = (name: string) => (hash(pkg(name)) % 12) * 30 + 15
+  const heat = (name: string, t: number) =>
+    dark ? oklch(0.38 + 0.24 * t, 0.06 + 0.07 * t, hueOf(name)) : oklch(0.9 - 0.2 * t, 0.045 + 0.07 * t, hueOf(name))
 
   // Heat: tint by self share relative to the hottest frame.
   let maxSelf = 0
@@ -118,7 +128,8 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
       if (!maxDelta || !d) return base
       return mix(base, d > 0 ? slower : faster, Math.sqrt(Math.abs(d) / maxDelta))
     }
-    return maxSelf ? mix(base, accent, f.self / maxSelf) : base
+    if (f === root || f.name === "all") return base
+    return heat(f.name, maxSelf ? f.self / maxSelf : 0)
   }
 
   const draw = (f: Frame, x: number, level: number) => {
@@ -127,19 +138,38 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
     if (w < 0.5) return
     const y = spec.icicle ? top + level * rowH : height - pad - (level + 1) * rowH
     const fill = fillFor(f)
-    nodes.push({ kind: "rect", role: "mark", x, y, w: Math.max(0.5, w - 1), h: rowH - 1, r: Math.min(2, theme.radius), fill })
-    if (w > measure("abc", fs) + 8) {
-      const ink = textOn(fill, "#111111", "#FAFAFA")
+    nodes.push({ kind: "rect", role: "mark", x, y, w: Math.max(0.5, w - 1), h: rowH - 1, r: Math.min(1, theme.radius), fill })
+    if (w > mono.measure("abc", ls) + 8) {
+      const ink = textOn(fill, "#18181B", "#F4F4F5")
+      const cy = y + (rowH - 1) / 2
+      const name = mono.truncate(f.name, ls, w - 10)
       nodes.push({
         kind: "text",
         role: "value-label",
         x: x + 5,
-        y: y + (rowH - 1) / 2,
-        size: fs,
+        y: cy,
+        size: ls,
         fill: ink,
         baseline: "middle",
-        text: truncate(f.name, fs, w - 10),
+        text: name,
+        font: labelFont,
       })
+      // Share of the shown root, right-aligned, when it fits beside the full name.
+      const share = `${((f.total / (root.total || 1)) * 100).toFixed(f.total / root.total < 0.1 ? 1 : 0)}%`
+      if (name === f.name && w > mono.measure(name, ls) + mono.measure(share, ls) + 22) {
+        nodes.push({
+          kind: "text",
+          role: "value-label",
+          x: x + w - 6,
+          y: cy,
+          size: ls,
+          fill: mix(fill, ink, 0.6),
+          anchor: "end",
+          baseline: "middle",
+          text: share,
+          font: labelFont,
+        })
+      }
     }
     let cx = x
     for (const c of f.children) {

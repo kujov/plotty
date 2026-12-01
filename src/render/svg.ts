@@ -37,6 +37,7 @@ function node(n: Node): string {
         n.anchor && n.anchor !== "start" ? `text-anchor="${n.anchor}"` : "",
         n.baseline && BASELINE[n.baseline] ? `dominant-baseline="${BASELINE[n.baseline]}"` : "",
         n.rotate ? `transform="rotate(${a(n.rotate)} ${a(n.x)} ${a(n.y)})"` : "",
+        n.font ? `font-family="${a(fontFamily(n.font))}"` : "",
       ]
       return `<text ${attrs.filter(Boolean).join(" ")}>${esc(n.text)}</text>`
     }
