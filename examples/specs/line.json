@@ -1,0 +1,1 @@
+{"type":"line","title":"Daily active users","subtitle":"Web vs mobile","data":[{"d":"Mon","Web":1820,"Mobile":2410},{"d":"Tue","Web":1950,"Mobile":2530},{"d":"Wed","Web":2010,"Mobile":2490},{"d":"Thu","Web":1880,"Mobile":2700},{"d":"Fri","Web":2150,"Mobile":2950},{"d":"Sat","Web":1430,"Mobile":3120},{"d":"Sun","Web":1290,"Mobile":3010}],"x":"d","y":["Web","Mobile"]}

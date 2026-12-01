@@ -1,0 +1,1 @@
+{"type":"bar","title":"Signups by channel","subtitle":"Last 4 quarters","theme":"dark","data":[{"q":"Q1","Organic":420,"Paid":310,"Referral":120},{"q":"Q2","Organic":480,"Paid":290,"Referral":160},{"q":"Q3","Organic":530,"Paid":350,"Referral":210},{"q":"Q4","Organic":610,"Paid":330,"Referral":260}],"x":"q","y":["Organic","Paid","Referral"]}

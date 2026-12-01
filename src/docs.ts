@@ -1,0 +1,43 @@
+import { CHART_TYPES, NUMBER_FORMATS } from "./spec"
+import { THEME_KEYS, THEME_NAMES } from "./theme"
+
+const list = (xs: readonly string[]) => xs.map((x) => `"${x}"`).join(" | ")
+
+/** Spec reference for agents. Served by `plotty schema` and the `chart_schema` MCP tool. */
+export const SPEC_DOC = `# plotty spec
+
+A JSON object. Only type, data, x and y are required. Defaults already look designed: add options only when needed.
+
+## Fields
+- type: ${list(CHART_TYPES)}
+- data: array of row objects, e.g. [{"month":"Jan","sales":120}]
+- x: column for categories. For scatter: a numeric column.
+- y: value column, or a list of columns for wide data (one series per column).
+- series: long data only. Column whose values split y into series. Needs a single y column.
+- size: scatter only. Numeric column mapped to bubble size.
+- title, subtitle: strings. Left-aligned above the chart.
+- theme: ${list(THEME_NAMES)}, or an object of tokens with optional "base".
+  Tokens: ${THEME_KEYS.join(", ")}.
+- width, height: pixels, 200 to 4000. Defaults 720 x 440 (400 for donut and pie).
+- stacked: bar and area. horizontal: bar.
+- labels: value labels on bars. Default on for one series with 12 bars or fewer.
+- format, xFormat: ${list(NUMBER_FORMATS)}. "percent" expects fractions (0.42 = 42%).
+
+## Choosing a type
+- Compare categories: bar. Long category names or many categories: bar with horizontal: true.
+- Change over time: line. Volume over time: area. Parts of a whole over time: stacked bar or stacked area.
+- Parts of a whole, 2 to 6 parts: donut. Relationship between 2 numbers: scatter.
+
+## Examples
+Wide data, two series:
+{"type":"line","title":"Daily active users","data":[{"d":"Mon","Web":1820,"Mobile":2410},{"d":"Tue","Web":1950,"Mobile":2530}],"x":"d","y":["Web","Mobile"]}
+
+Long data, stacked:
+{"type":"bar","stacked":true,"data":[{"m":"Jul","team":"Ads","cost":8},{"m":"Jul","team":"Infra","cost":5}],"x":"m","y":"cost","series":"team"}
+
+Custom theme:
+{"type":"donut","data":[{"src":"Search","v":48},{"src":"Direct","v":22}],"x":"src","y":"v","theme":{"base":"dark","palette":["#F59F00","#4C6EF5"]}}
+
+## Self-check
+Every render returns issues. Each warning has a fix hint: apply it, render again, and look at the image.
+`

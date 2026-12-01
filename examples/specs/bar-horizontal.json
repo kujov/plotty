@@ -1,0 +1,1 @@
+{"type":"bar","horizontal":true,"title":"Most used languages","subtitle":"Share of respondents","theme":"paper","data":[{"lang":"JavaScript","share":0.62},{"lang":"Python","share":0.51},{"lang":"TypeScript","share":0.44},{"lang":"Java","share":0.30},{"lang":"Go","share":0.17},{"lang":"Rust","share":0.13}],"x":"lang","y":"share","format":"percent"}
