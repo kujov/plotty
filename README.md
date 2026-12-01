@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.png">
-  <img src="docs/img/logo-light.png" alt="plotty" width="460">
+  <img src="docs/img/logo-light.png" alt="plotty" width="420">
 </picture>
 
 ### Charts your AI agent can actually ship.
@@ -10,10 +10,11 @@
 JSON in, a designed chart out, plus a list of what's wrong with it.<br>
 Built for performance work: flamegraphs, benchmark diffs, latency, traces.
 
-[![MIT](https://img.shields.io/badge/license-MIT-black?style=flat-square)](LICENSE)
-[![Bun](https://img.shields.io/badge/runtime-Bun-black?style=flat-square)](https://bun.sh)
-[![MCP](https://img.shields.io/badge/MCP-server-black?style=flat-square)](#install)
-[![No browser](https://img.shields.io/badge/no%20browser-SVG%20%2B%20PNG-black?style=flat-square)](#cli-and-library)
+[![Bun](https://img.shields.io/badge/Bun-runtime-FBF0DF?style=flat-square&logo=bun&logoColor=black)](https://bun.sh)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](ARCHITECTURE.md)
+[![MCP](https://img.shields.io/badge/MCP-server-FF9A00?style=flat-square&logo=modelcontextprotocol&logoColor=white)](#install)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-ready-D97757?style=flat-square&logo=claude&logoColor=white)](#install)
+[![MIT](https://img.shields.io/badge/license-MIT-5DBFFF?style=flat-square)](LICENSE)
 
 [Install](#install) • [Perf charts](#performance-charts) • [Self-check](#the-agent-checks-its-own-work) • [Charts](#everyday-charts) • [Themes](#themes)
 

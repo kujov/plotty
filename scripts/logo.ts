@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { curvePath, type Pt } from "../src/charts/common"
 import { oklch, scaleHex } from "../src/color"
 import { toPng } from "../src/index"
+import { measure } from "../src/text"
 
 // oklch.fyi's signature set, oklch(0.8 0.193 h): blue, violet, pink, coral, orange. SVG blends stops in
 // sRGB, which goes gray between distant hues, so the gradient gets many stops computed in OKLCH.
@@ -21,14 +22,18 @@ function stops(n = 16): string {
   }).join("")
 }
 
-const W = 820
-const H = 240
 const S = 156
 const R = 38
-const tx = 64
-const ty = (H - S) / 2
 const SIZE = 118
 const TRACK = -0.04 * SIZE
+const GAP = 34
+const MARGIN = 24
+// Canvas sized to the content, so the mark sits centered wherever the image is centered.
+const textW = measure("plotty", SIZE, 600) + TRACK * 5
+const W = Math.ceil(MARGIN * 2 + S + GAP + textW)
+const H = 204
+const tx = MARGIN
+const ty = (H - S) / 2
 
 const left = tx + 32
 const right = tx + S - 34
@@ -49,7 +54,7 @@ function svg(ink: string): string {
     `<rect x="${tx + 0.75}" y="${ty + 0.75}" width="${S - 1.5}" height="${S - 1.5}" rx="${R}" fill="${scaleHex("gray", 2, "dark")}" stroke="${scaleHex("gray", 4, "dark")}" stroke-width="1.5"/>` +
     `<path d="${curvePath(pts, "smooth")}" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>` +
     `<circle cx="${ex}" cy="${ey}" r="12" fill="${vivid(60)}"/>` +
-    `<text x="${tx + S + 34}" y="${H / 2 + SIZE * 0.36}" font-family="Inter" font-weight="600" font-size="${SIZE}" letter-spacing="${TRACK}" fill="${ink}">plotty</text></svg>`
+    `<text x="${tx + S + GAP}" y="${H / 2 + SIZE * 0.36}" font-family="Inter" font-weight="600" font-size="${SIZE}" letter-spacing="${TRACK}" fill="${ink}">plotty</text></svg>`
   )
 }
 
