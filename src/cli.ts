@@ -32,7 +32,13 @@ function readSpec(path?: string): unknown {
     console.error("Missing spec file. Use - to read stdin.")
     process.exit(2)
   }
-  const text = path === "-" ? readFileSync(0, "utf8") : readFileSync(path, "utf8")
+  let text: string
+  try {
+    text = path === "-" ? readFileSync(0, "utf8") : readFileSync(path, "utf8")
+  } catch (e) {
+    console.error(`Cannot read spec: ${(e as Error).message}`)
+    process.exit(2)
+  }
   let spec: unknown
   try {
     spec = JSON.parse(text)

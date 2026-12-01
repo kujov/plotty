@@ -5,7 +5,7 @@ import type { Node, Scene } from "../scene"
 import type { ChartSpec } from "../spec"
 import { typeface } from "../text"
 import { isDark, type Theme } from "../theme"
-import { clamp, scene } from "./common"
+import { scene } from "./common"
 
 const SEP = "\u0000"
 
@@ -73,7 +73,8 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
 
   const rowH = fs + 11
   const levels = depth(root)
-  const height = fixedHeight ?? clamp(Math.ceil(top + levels * rowH + pad), 240, 2400)
+  // Fit the stack: a shallow tree gets a short card, not a gap above the frames.
+  const height = fixedHeight ?? Math.min(2400, Math.ceil(top + levels * rowH + pad))
   const fit = Math.max(1, Math.floor((height - top - pad) / rowH))
   if (levels > fit) {
     notes.push({
