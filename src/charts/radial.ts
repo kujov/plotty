@@ -61,10 +61,10 @@ export function radial(spec: ChartSpec, theme: Theme, width: number, height: num
 
   const live = values.filter((v) => v > 0).length
   if (spec.type === "donut") {
-    const thick = Math.max(8, r * 0.17)
+    const thick = Math.max(10, r * 0.26)
     const mid = r - thick / 2
-    // Rounded ends need room: the gap covers the cap overhang on both sides.
-    const gapA = live > 1 ? (thick + 4) / mid : 0
+    // Flat ends and a hairline gap: one ring split into parts, not a loading spinner.
+    const gapA = live > 1 ? 2 / mid : 0
     let a = 0
     values.forEach((v, i) => {
       if (v <= 0 || total === 0) return
@@ -90,7 +90,7 @@ export function radial(spec: ChartSpec, theme: Theme, width: number, height: num
         d: arcLine(cx, cy, mid, a0, a1),
         stroke: colorAt(theme, i),
         width: thick,
-        cap: theme.radius === 0 ? "butt" : "round",
+        cap: "butt",
       })
     })
     const size = Math.round(Math.min(theme.kpiSize, (r - thick) * 0.42))

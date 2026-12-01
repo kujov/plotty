@@ -186,7 +186,6 @@ const showcase: Record<string, Record<string, unknown>> = {
     ],
     x: "rt",
     y: ["p50", "p99"],
-    labels: true,
     width: 560,
     height: 400,
   },

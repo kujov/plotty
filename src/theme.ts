@@ -121,7 +121,7 @@ const terminal: Theme = {
   axis: "#414141",
   neutral: "#414141",
   palette: ["#F35815", "#E1E1E1", "#1E9DE7", "#A18BF5", "#40D763", "#FBCA00", "#FC9C66", "#73C7F9"],
-  titleMark: "#F35815",
+  titleMark: "",
   positive: "#40D763",
   negative: "#FF6B5A",
   font: "mono",

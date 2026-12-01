@@ -51,7 +51,7 @@ export function toSvg(scene: Scene): string {
   )
   const patterns = scene.patterns.map(
     (p) =>
-      `<pattern id="${a(p.id)}" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect width="5" height="5" fill="${a(p.color)}" fill-opacity="0.1"/><line x1="0" y1="0" x2="0" y2="5" stroke="${a(p.color)}" stroke-width="1.6"/></pattern>`,
+      `<pattern id="${a(p.id)}" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${a(p.color)}" stroke-width="1" stroke-opacity="0.75"/></pattern>`,
   )
   const defs = gradients.length || patterns.length ? `<defs>${gradients.join("")}${patterns.join("")}</defs>` : ""
   const { width: w, height: h, radius: r } = scene

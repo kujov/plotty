@@ -123,21 +123,20 @@ function kpi(spec: ChartSpec, theme: Theme, x: number, y: number, nodes: Node[])
 }
 
 function swatch(theme: Theme, item: LegendItem, x: number, cy: number): Node {
-  if (theme.radius === 0) {
-    return {
-      kind: "rect",
-      role: "legend",
-      x,
-      y: cy - 4,
-      w: 8,
-      h: 8,
-      fill: item.paint.fill,
-      stroke: item.paint.stroke,
-      width: 1,
-      series: item.name,
-    }
+  // Small square swatches, matching the flat marks they stand for.
+  return {
+    kind: "rect",
+    role: "legend",
+    x,
+    y: cy - 4,
+    w: 8,
+    h: 8,
+    r: Math.min(1.5, theme.radius),
+    fill: item.paint.fill,
+    stroke: item.paint.stroke,
+    width: 1,
+    series: item.name,
   }
-  return { kind: "circle", role: "legend", cx: x + 4, cy, r: 4, fill: item.paint.color, series: item.name }
 }
 
 /** Wrapping row legend. Returns its height. */
