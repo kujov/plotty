@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
-import { lstatSync, writeFileSync } from "node:fs"
-import { extname, isAbsolute, relative, resolve } from "node:path"
+import { closeSync, constants, openSync, realpathSync, writeSync } from "node:fs"
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
 import { z } from "zod"
 import { SPEC_DOC } from "./docs"
 import { formatIssues, render, toPng } from "./index"
@@ -13,18 +13,36 @@ const spec = z.record(z.string(), z.unknown()).describe("Chart spec. Call chart_
 // Saves are confined to one directory: the agent picks the path, so it must not reach dotfiles or code.
 const OUT_DIR = resolve(process.env.PLOTTY_OUT_DIR ?? process.cwd())
 
-/** Resolves `out` inside OUT_DIR, or returns why it was refused. */
+const inside = (root: string, path: string) => {
+  const rel = relative(root, path)
+  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)
+}
+
+/** Resolves `out` inside OUT_DIR, symlinks included, or returns why it was refused. */
 function outputPath(out: string): { path: string } | { error: string } {
-  const path = resolve(OUT_DIR, out)
-  const rel = relative(OUT_DIR, path)
-  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return { error: `"out" must stay inside ${OUT_DIR}. Set PLOTTY_OUT_DIR to change it.` }
-  if (![".png", ".svg"].includes(extname(path).toLowerCase())) return { error: '"out" must end in .png or .svg.' }
+  const refuse = { error: `"out" must stay inside ${OUT_DIR}. Set PLOTTY_OUT_DIR to change it.` }
+  const lexical = resolve(OUT_DIR, out)
+  if (!inside(OUT_DIR, lexical)) return refuse
+  if (![".png", ".svg"].includes(extname(lexical).toLowerCase())) return { error: '"out" must end in .png or .svg.' }
+  // A symlinked folder under OUT_DIR could point anywhere, so compare real paths.
+  let parent: string
   try {
-    if (lstatSync(path).isSymbolicLink()) return { error: `"out" is a symlink. Refusing to write through it.` }
+    parent = realpathSync(dirname(lexical))
   } catch {
-    // Does not exist yet.
+    return { error: `Folder ${dirname(lexical)} does not exist.` }
   }
-  return { path }
+  const path = join(parent, basename(lexical))
+  return inside(realpathSync(OUT_DIR), path) ? { path } : refuse
+}
+
+/** O_NOFOLLOW: refuse if the file itself is a symlink, with no gap between check and write. */
+function writeNoFollow(path: string, data: string | Buffer) {
+  const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o644)
+  try {
+    writeSync(fd, typeof data === "string" ? Buffer.from(data) : data)
+  } finally {
+    closeSync(fd)
+  }
 }
 
 export async function serve() {
@@ -54,7 +72,13 @@ export async function serve() {
       if (out) {
         const target = outputPath(out)
         if ("error" in target) return { isError: true, content: [{ type: "text", text: target.error }] }
-        writeFileSync(target.path, target.path.toLowerCase().endsWith(".svg") ? result.svg : png)
+        try {
+          writeNoFollow(target.path, target.path.toLowerCase().endsWith(".svg") ? result.svg : png)
+        } catch (e) {
+          const code = (e as NodeJS.ErrnoException).code
+          const text = code === "ELOOP" ? `"out" is a symlink. Refusing to write through it.` : `Could not save: ${(e as Error).message}`
+          return { isError: true, content: [{ type: "text", text }] }
+        }
         saved = `\nSaved to ${target.path}.`
       }
       return {
