@@ -122,7 +122,7 @@ test("smooth curves stay within the data range", () => {
 })
 
 test("every theme renders without lint issues on a basic chart", () => {
-  for (const theme of ["light", "dark", "midnight", "terminal", "paper"]) {
+  for (const theme of ["light", "dark", "midnight", "terminal", "paper", "spectrum"]) {
     const r = render({
       ...bar,
       y: ["v", "w"],

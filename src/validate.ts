@@ -297,6 +297,9 @@ function checkRows(spec: Record<string, unknown>, type: unknown, issues: Issue[]
   if (spec.stacked && !["bar", "area"].includes(type as string)) warn("stacked", '"stacked" only applies to bar and area charts.')
   if (spec.horizontal && type !== "bar") warn("horizontal", '"horizontal" only applies to bar charts.')
 
+  if (spec.colorBy !== undefined && spec.colorBy !== "series" && spec.colorBy !== "category") {
+    err("colorBy", '"colorBy" must be "series" or "category".')
+  }
   if (spec.curve !== undefined && !(CURVES as readonly unknown[]).includes(spec.curve)) {
     err("curve", `"curve" must be one of ${list(CURVES)}.`)
   }

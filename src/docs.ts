@@ -19,6 +19,7 @@ A JSON object. Only type, data, x and y are required. Defaults already look desi
 - kpi: headline number above the chart. {"value": 185, "unit": "ms", "label"?, "delta"?: "-55%", "lowerIsBetter"?: true, "caption"?}
 - rules: reference lines, e.g. [{"y": 250, "label": "SLO"}, {"y": "mean"}].
 - highlight: one category to draw in the accent color; other bars turn neutral. Use it to point at the hot path.
+- colorBy: "category" gives each bar its own color (single-series bar charts).
 - curve: "linear" (default), "smooth" (monotone, never overshoots) or "step". Line and area only.
 - theme: ${list(THEME_NAMES)}, or an object of tokens with optional "base".
   Tokens: ${THEME_KEYS.join(", ")}.

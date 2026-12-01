@@ -110,6 +110,7 @@ function barPaint(ctx: Ctx, i: number, j: number): Paint {
   if (spec.highlight !== undefined && series.length === 1) {
     return categories[i] === spec.highlight ? paints.series(0) : { fill: theme.neutral, color: theme.neutral }
   }
+  if (spec.colorBy === "category" && series.length === 1) return paints.series(i)
   return paints.series(j)
 }
 

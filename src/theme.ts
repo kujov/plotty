@@ -1,4 +1,4 @@
-import { scaleHex } from "./color"
+import { oklch, scaleHex } from "./color"
 import type { ScaleName, Step } from "./scales"
 import type { FontName } from "./text"
 
@@ -153,7 +153,30 @@ const paper: Theme = {
   yAxis: "left",
 }
 
-export const themes = { light, dark, midnight, terminal, paper } satisfies Record<string, Theme>
+// oklch.fyi's signature set: nine hues at one lightness and chroma, oklch(0.8 0.193 h), on near-black.
+const vivid = (h: number) => oklch(0.8, 0.193, h).toUpperCase()
+const spectrum: Theme = {
+  ...dark,
+  background: D("gray", 1),
+  border: D("gray", 4),
+  cardRadius: 20,
+  foreground: D("gray", 12),
+  muted: D("gray", 10),
+  grid: D("gray", 4),
+  gridDash: "1 4",
+  axis: D("gray", 6),
+  neutral: D("gray", 6),
+  palette: [254.9, 60, 140, 280, 0, 220, 100, 20, 180].map(vivid),
+  positive: vivid(140),
+  negative: vivid(20),
+  titleSize: 16,
+  kpiSize: 40,
+  radius: 8,
+  padding: 28,
+  lineWidth: 2.5,
+}
+
+export const themes = { light, dark, midnight, terminal, paper, spectrum } satisfies Record<string, Theme>
 export type ThemeName = keyof typeof themes
 export const THEME_NAMES = Object.keys(themes) as ThemeName[]
 export const THEME_KEYS = Object.keys(light) as (keyof Theme)[]

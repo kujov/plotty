@@ -289,6 +289,75 @@ const perf: Record<string, Record<string, unknown>> = {
 }
 Object.assign(showcase, perf)
 
+// The spectrum theme, rendered once since it is dark by design.
+const hours = ["00", "02", "04", "06", "08", "10", "12", "14", "16", "18", "20", "22"]
+const wave = (base: number, amp: number, phase: number) => hours.map((_, i) => Math.round(base + amp * Math.sin((i + phase) / 1.9)))
+const services = {
+  api: wave(120, 40, 0),
+  search: wave(180, 55, 2),
+  auth: wave(60, 18, 4),
+  payments: wave(240, 70, 1),
+  feed: wave(95, 30, 3),
+}
+const spectrum: Record<string, Record<string, unknown>> = {
+  "spectrum-bars": {
+    type: "bar",
+    theme: "spectrum",
+    colorBy: "category",
+    title: "p95 by endpoint",
+    subtitle: "ms, last 24 hours",
+    data: [
+      { e: "/search", ms: 182 },
+      { e: "/feed", ms: 141 },
+      { e: "/cart", ms: 118 },
+      { e: "/auth", ms: 64 },
+      { e: "/upload", ms: 233 },
+      { e: "/pay", ms: 196 },
+      { e: "/user", ms: 71 },
+      { e: "/img", ms: 152 },
+      { e: "/ws", ms: 98 },
+    ],
+    x: "e",
+    y: "ms",
+    labels: false,
+    width: 560,
+    height: 400,
+  },
+  "spectrum-lines": {
+    type: "line",
+    theme: "spectrum",
+    curve: "smooth",
+    title: "Latency by service",
+    subtitle: "p95 ms, today",
+    data: hours.map((h, i) => Object.fromEntries([["h", h], ...Object.entries(services).map(([k, v]) => [k, v[i]])])),
+    x: "h",
+    y: Object.keys(services),
+    width: 560,
+    height: 400,
+  },
+  "spectrum-donut": {
+    type: "donut",
+    theme: "spectrum",
+    title: "Where requests go",
+    subtitle: "Share of 2.4M requests",
+    data: [
+      { s: "search", n: 820000 },
+      { s: "feed", n: 540000 },
+      { s: "auth", n: 410000 },
+      { s: "payments", n: 260000 },
+      { s: "uploads", n: 190000 },
+      { s: "other", n: 180000 },
+    ],
+    x: "s",
+    y: "n",
+    format: "compact",
+    width: 560,
+    height: 400,
+  },
+  "spectrum-flame": { ...perf.flame, theme: "spectrum", width: 560, subtitle: "Folded stacks, 60s" },
+}
+Object.assign(showcase, spectrum)
+
 const out = join(import.meta.dir, "..", "docs", "img")
 mkdirSync(out, { recursive: true })
 

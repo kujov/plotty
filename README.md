@@ -144,7 +144,7 @@ warn render: 11 slices are hard to compare. Fix: Group small slices into "Other"
 
 ## Make it yours
 
-Five built-in themes. `light` and `dark` are shown above.
+Six built-in themes. `light` and `dark` are shown above.
 
 <table>
 <tr>
@@ -156,6 +156,26 @@ Five built-in themes. `light` and `dark` are shown above.
 <td><code>terminal</code>: mono, hairlines, hatching</td>
 </tr>
 </table>
+
+### spectrum
+
+Built from [oklch.fyi](https://oklch.fyi/color-palettes): nine hues at one lightness and chroma, `oklch(0.8 0.193 h)`, so no
+color shouts louder than another. The `light` and `dark` themes use the same site's 12-step scales.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/spectrum-bars.png" alt="spectrum theme: bars colored by category"></td>
+<td width="50%"><img src="docs/img/spectrum-lines.png" alt="spectrum theme: smooth lines, one per service"></td>
+</tr>
+<tr>
+<td><img src="docs/img/spectrum-donut.png" alt="spectrum theme: donut with a table legend"></td>
+<td><img src="docs/img/spectrum-flame.png" alt="spectrum theme: flamegraph"></td>
+</tr>
+</table>
+
+```json
+{ "type": "bar", "theme": "spectrum", "colorBy": "category", "data": [...], "x": "endpoint", "y": "p95" }
+```
 
 Or override any token:
 

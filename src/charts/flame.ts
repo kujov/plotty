@@ -1,7 +1,6 @@
-import { hash, mix, scaleHex, textOn } from "../color"
+import { hash, mix, textOn } from "../color"
 import { header, type LegendItem } from "../layout"
 import { depth, type Frame, findFrame, parseProfile } from "../profile"
-import type { ScaleName, Step } from "../scales"
 import type { Node, Scene } from "../scene"
 import type { ChartSpec } from "../spec"
 import { type FontName, typeface } from "../text"
@@ -49,8 +48,8 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
     }
   }
 
-  const slower = scaleHex("red", 9, dark ? "dark" : "light")
-  const faster = scaleHex("blue", 9, dark ? "dark" : "light")
+  const slower = theme.negative
+  const faster = theme.palette[0]!
   const items: LegendItem[] = before
     ? [
         { name: "Slower", paint: { fill: slower, color: slower } },
@@ -94,14 +93,12 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
 
   // Package: the name before the first "." "::" "/" or "#". Same package, same scale, across charts and runs.
   const pkg = (name: string) => name.split(/\.|::|\/|#/)[0] || name
-  // Each package walks its own oklch.fyi scale, from a quiet step for cold frames to the step-9 solid for the hottest.
-  const mode = dark ? "dark" : "light"
-  const HUES: ScaleName[] = ["blue", "orange", "green", "purple", "pink", "cyan", "amber", "teal", "indigo", "lime", "tomato", "emerald"]
-  const scaleOf = (name: string) => HUES[hash(pkg(name)) % HUES.length]!
-  // Dark mode starts a step higher, since dark step 3 nearly matches the card.
-  const coldStep = dark ? 4 : 3
-  const ramp = (scale: ScaleName, t: number) => scaleHex(scale, (coldStep + Math.round(t * (9 - coldStep))) as Step, mode)
-  const heat = (name: string, t: number) => ramp(scaleOf(name), t)
+  // Each package takes a color from the theme palette (skipping the gray second slot) and runs from a dim
+  // version for cold frames to the full color for the hottest, so every theme gets a matching flamegraph.
+  const hues = theme.palette.filter((_, i) => i !== 1)
+  const colorOf = (name: string) => hues[hash(pkg(name)) % hues.length]!
+  const ramp = (color: string, t: number) => mix(mix(theme.background, color, dark ? 0.3 : 0.2), color, t)
+  const heat = (name: string, t: number) => ramp(colorOf(name), t)
 
   // Heat: tint by self time relative to the hottest frame.
   let maxSelf = 0
@@ -130,7 +127,7 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
     if (beforeShares) {
       const d = deltas.get(f) ?? 0
       if (!maxDelta || !d) return base
-      return ramp(d > 0 ? "red" : "blue", Math.sqrt(Math.abs(d) / maxDelta))
+      return ramp(d > 0 ? slower : faster, Math.sqrt(Math.abs(d) / maxDelta))
     }
     if (f === root || f.name === "all") return base
     return heat(f.name, maxSelf ? f.self / maxSelf : 0)

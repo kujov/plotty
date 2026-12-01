@@ -90,6 +90,8 @@ export interface ChartSpec {
   height?: number
   stacked?: boolean
   horizontal?: boolean
+  /** bar: "category" gives each bar its own palette color. Single-series bars only. Default "series". */
+  colorBy?: "series" | "category"
   /** Show the series legend. Default true when there is more than one series. */
   legend?: boolean
   /** Show values on bars. Defaults to on for a single series with few bars. */
@@ -130,6 +132,7 @@ export const SPEC_KEYS = [
   "horizontal",
   "labels",
   "legend",
+  "colorBy",
   "format",
   "xFormat",
 ] as const
