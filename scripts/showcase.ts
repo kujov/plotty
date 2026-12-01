@@ -3,7 +3,22 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { formatIssues, render, toPng } from "../src/index"
 
-const days = ["Nov 18", "Nov 19", "Nov 20", "Nov 21", "Nov 22", "Nov 23", "Nov 24", "Nov 25", "Nov 26", "Nov 27", "Nov 28", "Nov 29", "Nov 30", "Dec 1"]
+const days = [
+  "Nov 18",
+  "Nov 19",
+  "Nov 20",
+  "Nov 21",
+  "Nov 22",
+  "Nov 23",
+  "Nov 24",
+  "Nov 25",
+  "Nov 26",
+  "Nov 27",
+  "Nov 28",
+  "Nov 29",
+  "Nov 30",
+  "Dec 1",
+]
 const p95 = [412, 405, 431, 398, 420, 415, 402, 288, 214, 196, 201, 188, 192, 185]
 const p50 = [138, 135, 142, 131, 139, 137, 133, 96, 74, 70, 72, 68, 69, 66]
 
