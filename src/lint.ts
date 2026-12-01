@@ -42,6 +42,8 @@ export function lint(scene: Scene, spec: ChartSpec, theme: Theme): Issue[] {
   const issues: Issue[] = []
   const warn = (message: string, fix?: string) => issues.push({ severity: "warning", path: "render", message, fix })
 
+  for (const n of scene.notes ?? []) warn(n.message, n.fix)
+
   const texts = scene.nodes.filter((n): n is TextNode => n.kind === "text")
   const boxes = texts.map((t) => textCorners(t, scene.font))
 
@@ -77,6 +79,8 @@ export function lint(scene: Scene, spec: ChartSpec, theme: Theme): Issue[] {
           : undefined
     if (c) markColors.add(c)
   }
+  // Flame frames sit close to the background on purpose; their labels carry the contrast.
+  if (spec.type === "flamegraph") markColors.clear()
   for (const c of markColors) {
     const ratio = contrast(c, scene.background)
     if (ratio !== null && ratio < 1.6) {
@@ -107,7 +111,7 @@ export function lint(scene: Scene, spec: ChartSpec, theme: Theme): Issue[] {
     )
   }
 
-  const categories = new Set(spec.data.map((r) => String(r[spec.x] ?? ""))).size
+  const categories = new Set((spec.data ?? []).map((r) => String(r[spec.x!] ?? ""))).size
   if (spec.type === "bar" && categories > 40) warn(`${categories} bars are too dense to read.`, 'Aggregate the data, or use type "line".')
   if ((spec.type === "line" || spec.type === "area") && categories < 2)
     warn("A line needs at least 2 points.", 'Use type "bar" for a single value.')

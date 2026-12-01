@@ -17,7 +17,8 @@ export function scatter(spec: ChartSpec, theme: Theme, width: number, height: nu
   const series = toScatterData(spec)
   const points = series.flatMap((s) => s.points)
 
-  const items = series.length > 1 || spec.series ? series.map((s, i) => ({ name: s.name, paint: paints.series(i) })) : []
+  const items =
+    spec.legend !== false && (series.length > 1 || spec.series) ? series.map((s, i) => ({ name: s.name, paint: paints.series(i) })) : []
   const plotTop = header(spec, theme, width, nodes, items) + 6
 
   // 4% headroom so edge points and bubbles stay inside the plot.
@@ -98,7 +99,25 @@ export function scatter(spec: ChartSpec, theme: Theme, width: number, height: nu
 
   series.forEach((s, j) => {
     const { color } = paints.series(j)
+    const hot = spec.highlight !== undefined && s.name === spec.highlight
     for (const p of s.points) {
+      if (hot) {
+        // Highlighted series: larger points with a soft halo, so a single point still reads.
+        const r = radius(p.size) * 1.4
+        nodes.push({ kind: "circle", cx: xs(p.x), cy: ys(p.y), r: r + 6, fill: color, opacity: 0.2 })
+        nodes.push({
+          kind: "circle",
+          role: "mark",
+          series: s.name,
+          cx: xs(p.x),
+          cy: ys(p.y),
+          r,
+          fill: color,
+          stroke: theme.background,
+          width: 1.5,
+        })
+        continue
+      }
       nodes.push({
         kind: "circle",
         role: "mark",

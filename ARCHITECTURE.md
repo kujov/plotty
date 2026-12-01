@@ -86,18 +86,21 @@ before any output format. That buys three things:
 v0: `bar` (grouped, stacked, horizontal), `line`, `area` (stacked), `scatter` (optional size),
 `donut`, `pie`.
 
-Next: performance charts, the main use case. Agents doing optimization work need to show where time
-goes and what a change did.
+Performance charts, built:
 
 | Type | Input | Shows |
 |---|---|---|
-| `flamegraph` / `icicle` | Folded stacks (`a;b;c 120`), speedscope JSON, Chrome `.cpuprofile` | Where time goes. Color by module or self time. |
-| `flamediff` | Two profiles | Before vs after per frame. Red slower, blue faster. |
-| `bench` | Runs per variant, optional samples | Before/after bars with `−32%` deltas and error bars. |
-| `latency` | Samples or percentiles | Histogram or p50/p95/p99 lines. |
-| `timeline` | Spans with start, end, lane | Trace waterfall. |
+| `flamegraph` | Folded stacks, speedscope JSON, V8 `.cpuprofile` (`src/profile.ts`) | Where time goes. Tinted toward the accent by self time. `focus` drills into a subtree. |
+| `flamegraph` + `baseline` | Two profiles | Diff: red slower, blue faster, by absolute self time or `normalize`d shares. |
+| `bench` | Rows with baseline, candidate and optional error columns | Paired bars, error bars, delta column. Overlapping errors are marked `~`. |
+| `histogram` | Raw samples, optional series | Distribution with p50/p95/p99 lines. Later series overlay as outlines. |
+| `timeline` | Spans with start and end | Trace waterfall, colored by `series`. |
 
-Perf lint: frames too narrow to label, variance too high to call a difference, missing baseline.
+Layout findings a chart knows about (cut-off frames, noisy benchmarks) go into `scene.notes`, and lint reports them.
+Profile files reach the MCP server as `profilePath`, read only inside `PLOTTY_IN_DIR` (`src/files.ts`).
+
+Drilldown today means rendering again with a narrower spec (`focus`). Interactive HTML output with tooltips and
+click-to-drill comes after the chart set settles.
 
 After that: `combo` (bar + line), `heatmap`, `histogram`, `sparkline`, `kpi` tile, `funnel`,
 time axis, annotations (reference lines, callouts), direct labels instead of legends.

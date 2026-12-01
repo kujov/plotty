@@ -27,12 +27,27 @@ A JSON object. Only type, data, x and y are required. Defaults already look desi
 - labels: value labels on bars. Default on for one series with 12 bars or fewer.
 - format, xFormat: ${list(NUMBER_FORMATS)}. "percent" expects fractions (0.42 = 42%).
 
+## Performance charts
+- flamegraph: "profile" is folded stacks text ("main;parse;tokenize 42" per line), speedscope JSON or a V8 .cpuprofile.
+  Over MCP or the CLI, pass "profilePath" instead of inlining a large profile.
+  "focus": frame name to zoom into (drill down by rendering again with a deeper focus).
+  "baseline" (or "baselinePath"): second profile; the chart becomes a diff flamegraph, red slower, blue faster.
+  "normalize": true compares shares of each total instead of absolute time, for profiles of different length.
+  "icicle": true puts the root at the top.
+- bench: "x" benchmark name, "y" [baseline, candidate], optional "error" [baselineErr, candidateErr] columns.
+  "lowerIsBetter" defaults to true. Differences inside the error bars are marked ~ and reported.
+- histogram: "x" is a column of raw samples, e.g. latency in ms. Optional "series" to overlay before/after.
+  "percentiles" default [50, 95, 99]. "bins" overrides the automatic bin count.
+- timeline: one row per span. "x" span name, "y" [start, end], optional "series" for the service or kind.
+
 ## Choosing a type
 - Compare categories: bar. Long category names or many categories: bar with horizontal: true.
 - Change over time: line. Volume over time: area. Parts of a whole over time: stacked bar or stacked area.
 - Parts of a whole, 2 to 6 parts: donut. Relationship between 2 numbers: scatter.
 - Before vs after: grouped bar with y ["After", "Before"]. The first series gets the accent.
 - Performance: add a kpi for the headline number and a rule for the SLO or budget.
+- Where CPU time goes: flamegraph. What a change did to CPU: flamegraph with baseline.
+- Benchmark results before vs after: bench. Latency spread and tails: histogram. One request end to end: timeline.
 
 ## Examples
 Wide data, two series:

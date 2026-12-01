@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod"
 import { SPEC_DOC } from "./docs"
+import { loadProfilePaths, readInside } from "./files"
 import { formatIssues, render, toPng } from "./index"
 
 // The spec stays loosely typed here so plotty's own validator answers, with fix hints,
@@ -12,6 +13,17 @@ const spec = z.record(z.string(), z.unknown()).describe("Chart spec. Call chart_
 
 // Saves are confined to one directory: the agent picks the path, so it must not reach dotfiles or code.
 const OUT_DIR = resolve(process.env.PLOTTY_OUT_DIR ?? process.cwd())
+// Profile reads are confined the same way, to keep the tool from reading arbitrary files.
+const IN_DIR = resolve(process.env.PLOTTY_IN_DIR ?? process.cwd())
+
+/** Swaps profilePath/baselinePath for file contents, or returns a tool error. */
+function withProfiles(spec: unknown) {
+  const loaded = loadProfilePaths(spec, (path) => readInside(IN_DIR, path))
+  if ("error" in loaded) {
+    return { ok: false as const, result: { isError: true, content: [{ type: "text" as const, text: `${loaded.path}: ${loaded.error}` }] } }
+  }
+  return { ok: true as const, spec: loaded.spec }
+}
 
 const inside = (root: string, path: string) => {
   const rel = relative(root, path)
@@ -55,7 +67,8 @@ export async function serve() {
       description:
         "Render a chart from a JSON spec. Returns the PNG so you can look at it, plus design issues with fix hints. " +
         'Minimal spec: {"type":"bar","data":[{"month":"Jan","sales":120}],"x":"month","y":"sales"}. ' +
-        "Look at the image, apply any fix hints, and render again until there are no issues.",
+        "Look at the image, apply any fix hints, and render again until there are no issues. " +
+        "For flamegraphs, pass profilePath (and baselinePath for a diff) to a file under the server's directory instead of inlining the profile.",
       inputSchema: {
         spec,
         out: z
@@ -67,8 +80,10 @@ export async function serve() {
         scale: z.number().min(1).max(4).optional().describe("PNG pixel density. Default 2."),
       },
     },
-    async ({ spec, out, scale }) => {
-      const result = render(spec)
+    async ({ spec: input, out, scale }) => {
+      const loaded = withProfiles(input)
+      if (!loaded.ok) return loaded.result
+      const result = render(loaded.spec)
       if (!result.ok) {
         return { isError: true, content: [{ type: "text", text: `Spec has errors:\n${formatIssues(result.issues)}` }] }
       }
@@ -102,7 +117,11 @@ export async function serve() {
       description: "Check a chart spec and its layout without returning an image. Returns issues with fix hints.",
       inputSchema: { spec },
     },
-    async ({ spec }) => ({ content: [{ type: "text", text: formatIssues(render(spec).issues) }] }),
+    async ({ spec: input }) => {
+      const loaded = withProfiles(input)
+      if (!loaded.ok) return loaded.result
+      return { content: [{ type: "text", text: formatIssues(render(loaded.spec).issues) }] }
+    },
   )
 
   server.registerTool(

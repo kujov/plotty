@@ -1,4 +1,5 @@
 import { num, yColumns } from "./data"
+import { type Frame, findFrame, frameNames, ProfileError, parseProfile } from "./profile"
 import { CHART_TYPES, type ChartSpec, CURVES, type Issue, NUMBER_FORMATS, SPEC_KEYS } from "./spec"
 import { FONT_NAMES } from "./text"
 import { THEME_KEYS, THEME_NAMES } from "./theme"
@@ -53,11 +54,13 @@ export function isColor(v: unknown): boolean {
   )
 }
 
+type Report = (path: string, message: string, fix?: string) => void
+
 /** Checks a spec. Errors block rendering; warnings do not. */
 export function validate(input: unknown): Issue[] {
   const issues: Issue[] = []
-  const err = (path: string, message: string, fix?: string) => issues.push({ severity: "error", path, message, fix })
-  const warn = (path: string, message: string, fix?: string) => issues.push({ severity: "warning", path, message, fix })
+  const err: Report = (path, message, fix) => issues.push({ severity: "error", path, message, fix })
+  const warn: Report = (path, message, fix) => issues.push({ severity: "warning", path, message, fix })
 
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     err("", "Spec must be a JSON object.", 'Send e.g. {"type":"bar","data":[...],"x":"month","y":"sales"}.')
@@ -81,85 +84,19 @@ export function validate(input: unknown): Issue[] {
     err("type", `"type" must be one of ${list(CHART_TYPES)}.`, s ? `Did you mean "${s}"?` : undefined)
   }
 
-  const data = spec.data
-  if (!Array.isArray(data) || data.length === 0) {
-    err("data", '"data" must be a non-empty array of row objects.', 'Example: [{"month":"Jan","sales":120}].')
-    return issues
-  }
-  if (!data.every((r) => typeof r === "object" && r !== null && !Array.isArray(r))) {
-    err("data", 'Every item in "data" must be an object.', 'Use rows like {"month":"Jan","sales":120}, not arrays or numbers.')
-    return issues
-  }
-  const rows = data as Record<string, unknown>[]
-  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))]
+  checkCommon(spec, err, warn)
+  if (type === "flamegraph") checkFlame(spec, err, warn)
+  else checkRows(spec, type, issues, err, warn)
+  return issues
+}
 
-  const checkColumn = (path: string, value: unknown, numeric: boolean) => {
-    if (typeof value !== "string" || value === "") {
-      err(path, `"${path}" must be a column name.`, `Columns in data: ${list(columns)}.`)
-      return
-    }
-    if (!columns.includes(value)) {
-      const s = suggest(value, columns)
-      err(path, `Column "${value}" is not in data.`, s ? `Did you mean "${s}"?` : `Columns in data: ${list(columns)}.`)
-      return
-    }
-    if (!numeric) return
-    const values = rows.map((r) => r[value]).filter((v) => v !== null && v !== undefined && v !== "")
-    const bad = values.filter((v) => num(v) === null)
-    if (bad.length) {
-      err(
-        path,
-        `Column "${value}" has ${bad.length} non-numeric value(s), e.g. ${JSON.stringify(bad[0])}.`,
-        "Send numbers, or null for missing values.",
-      )
-    } else if (values.some((v) => typeof v === "string")) {
-      warn(path, `Column "${value}" holds numbers as strings. They were converted.`, "Send plain numbers.")
-    }
-  }
-
-  checkColumn("x", spec.x, type === "scatter")
-
-  if (Array.isArray(spec.y)) {
-    if (spec.y.length === 0) err("y", '"y" must not be empty.')
-    spec.y.forEach((col, i) => {
-      checkColumn(`y[${i}]`, col, true)
-    })
-  } else {
-    checkColumn("y", spec.y, true)
-  }
-
-  if (spec.series !== undefined) {
-    checkColumn("series", spec.series, false)
-    if (Array.isArray(spec.y) && spec.y.length > 1) {
-      err("series", '"series" needs a single "y" column.', 'Use "series" for long data, or a "y" list for wide data, not both.')
-    }
-  }
-
-  if (spec.size !== undefined) {
-    if (type !== "scatter") warn("size", '"size" only applies to scatter charts.')
-    else checkColumn("size", spec.size, true)
-  }
-
-  if (type === "donut" || type === "pie") {
-    if (spec.series !== undefined || (Array.isArray(spec.y) && spec.y.length > 1)) {
-      err("y", `A ${type} chart shows one value column.`, 'Set "y" to one column and remove "series".')
-    } else if (issues.every((i) => i.severity !== "error")) {
-      const neg = rows.some((r) => (num(r[yColumns(spec as unknown as ChartSpec)[0]!]) ?? 0) < 0)
-      if (neg) err("y", `A ${type} chart cannot show negative values.`, 'Use type "bar" instead.')
-    }
-  }
-
+/** Size, formats, header text, KPI and theme: shared by every chart type. */
+function checkCommon(spec: Record<string, unknown>, err: Report, warn: Report) {
   for (const key of ["width", "height"] as const) {
     const v = spec[key]
     if (v === undefined) continue
     if (typeof v !== "number" || v < 200 || v > 4000) err(key, `"${key}" must be a number from 200 to 4000.`)
   }
-
-  for (const key of ["stacked", "horizontal", "labels"] as const) {
-    if (spec[key] !== undefined && typeof spec[key] !== "boolean") err(key, `"${key}" must be true or false.`)
-  }
-  if (spec.stacked && !["bar", "area"].includes(type as string)) warn("stacked", '"stacked" only applies to bar and area charts.')
-  if (spec.horizontal && type !== "bar") warn("horizontal", '"horizontal" only applies to bar charts.')
 
   for (const key of ["format", "xFormat"] as const) {
     const v = spec[key]
@@ -174,10 +111,6 @@ export function validate(input: unknown): Issue[] {
     if (spec[key] !== undefined && typeof spec[key] !== "string") err(key, `"${key}" must be a string.`)
   }
 
-  if (spec.curve !== undefined && !(CURVES as readonly unknown[]).includes(spec.curve)) {
-    err("curve", `"curve" must be one of ${list(CURVES)}.`)
-  }
-
   const kpi = spec.kpi
   if (kpi !== undefined) {
     if (typeof kpi !== "object" || kpi === null || Array.isArray(kpi)) {
@@ -190,32 +123,6 @@ export function validate(input: unknown): Issue[] {
       }
       if (k.lowerIsBetter !== undefined && typeof k.lowerIsBetter !== "boolean")
         err("kpi.lowerIsBetter", '"lowerIsBetter" must be true or false.')
-    }
-  }
-
-  if (spec.rules !== undefined) {
-    if (!Array.isArray(spec.rules)) {
-      err("rules", '"rules" must be a list.', 'Example: [{"y": 200, "label": "SLO"}, {"y": "mean"}].')
-    } else {
-      spec.rules.forEach((r, i) => {
-        const rule = r as Record<string, unknown> | null
-        if (!rule || (typeof rule.y !== "number" && rule.y !== "mean")) err(`rules[${i}].y`, '"y" must be a number or "mean".')
-        else if (rule.label !== undefined && typeof rule.label !== "string") err(`rules[${i}].label`, '"label" must be a string.')
-      })
-      if (spec.type === "donut" || spec.type === "pie") warn("rules", `"rules" do not apply to ${spec.type} charts.`)
-    }
-  }
-
-  if (spec.highlight !== undefined) {
-    const cats = [...new Set(rows.map((r) => String(r[spec.x as string] ?? "")))]
-    if (typeof spec.highlight !== "string") err("highlight", '"highlight" must be a category name.')
-    else if (!cats.includes(spec.highlight)) {
-      const s = suggest(spec.highlight, cats)
-      err(
-        "highlight",
-        `"${spec.highlight}" is not a value of "${spec.x}".`,
-        s ? `Did you mean "${s}"?` : `Values: ${list(cats.slice(0, 12))}.`,
-      )
     }
   }
 
@@ -261,6 +168,197 @@ export function validate(input: unknown): Issue[] {
   } else if (theme !== undefined) {
     err("theme", `"theme" must be a name (${list(THEME_NAMES)}) or an object of tokens.`)
   }
+}
 
-  return issues
+/** Every chart type that reads `data` rows. */
+function checkRows(spec: Record<string, unknown>, type: unknown, issues: Issue[], err: Report, warn: Report) {
+  const data = spec.data
+  if (!Array.isArray(data) || data.length === 0) {
+    err("data", '"data" must be a non-empty array of row objects.', 'Example: [{"month":"Jan","sales":120}].')
+    return
+  }
+  if (!data.every((r) => typeof r === "object" && r !== null && !Array.isArray(r))) {
+    err("data", 'Every item in "data" must be an object.', 'Use rows like {"month":"Jan","sales":120}, not arrays or numbers.')
+    return
+  }
+  const rows = data as Record<string, unknown>[]
+  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))]
+
+  const checkColumn = (path: string, value: unknown, numeric: boolean) => {
+    if (typeof value !== "string" || value === "") {
+      err(path, `"${path}" must be a column name.`, `Columns in data: ${list(columns)}.`)
+      return
+    }
+    if (!columns.includes(value)) {
+      const s = suggest(value, columns)
+      err(path, `Column "${value}" is not in data.`, s ? `Did you mean "${s}"?` : `Columns in data: ${list(columns)}.`)
+      return
+    }
+    if (!numeric) return
+    const values = rows.map((r) => r[value]).filter((v) => v !== null && v !== undefined && v !== "")
+    const bad = values.filter((v) => num(v) === null)
+    if (bad.length) {
+      err(
+        path,
+        `Column "${value}" has ${bad.length} non-numeric value(s), e.g. ${JSON.stringify(bad[0])}.`,
+        "Send numbers, or null for missing values.",
+      )
+    } else if (values.some((v) => typeof v === "string")) {
+      warn(path, `Column "${value}" holds numbers as strings. They were converted.`, "Send plain numbers.")
+    }
+  }
+
+  if (type === "bench") {
+    checkColumn("x", spec.x, false)
+    if (!Array.isArray(spec.y) || spec.y.length !== 2) {
+      err("y", '"y" must list 2 columns: [baseline, candidate].', 'Example: "y": ["before", "after"].')
+    } else
+      spec.y.forEach((col, i) => {
+        checkColumn(`y[${i}]`, col, true)
+      })
+    if (spec.error !== undefined) {
+      const cols = Array.isArray(spec.error) ? spec.error : [spec.error]
+      if (cols.length > 2) err("error", '"error" must be one column, or 2 aligned with "y".')
+      cols.forEach((col, i) => {
+        checkColumn(`error[${i}]`, col, true)
+      })
+    }
+    if (spec.lowerIsBetter !== undefined && typeof spec.lowerIsBetter !== "boolean")
+      err("lowerIsBetter", '"lowerIsBetter" must be true or false.')
+    return
+  }
+  if (type === "histogram") {
+    checkColumn("x", spec.x, true)
+    if (spec.series !== undefined) checkColumn("series", spec.series, false)
+    if (spec.bins !== undefined && (!Number.isInteger(spec.bins) || (spec.bins as number) < 2 || (spec.bins as number) > 200)) {
+      err("bins", '"bins" must be a whole number from 2 to 200.')
+    }
+    if (spec.percentiles !== undefined) {
+      const ps = spec.percentiles
+      if (!Array.isArray(ps) || !ps.every((p) => typeof p === "number" && p > 0 && p < 100)) {
+        err("percentiles", '"percentiles" must be a list of numbers between 0 and 100.', "Example: [50, 95, 99].")
+      }
+    }
+    return
+  }
+  if (type === "timeline") {
+    checkColumn("x", spec.x, false)
+    if (!Array.isArray(spec.y) || spec.y.length !== 2) {
+      err("y", '"y" must list 2 columns: [start, end].', 'Example: "y": ["start", "end"].')
+      return
+    }
+    spec.y.forEach((col, i) => {
+      checkColumn(`y[${i}]`, col, true)
+    })
+    if (spec.series !== undefined) checkColumn("series", spec.series, false)
+    if (issues.every((i) => i.severity !== "error")) {
+      const [s, e] = spec.y as [string, string]
+      const backwards = rows.filter((r) => (num(r[e]) ?? 0) < (num(r[s]) ?? 0)).length
+      if (backwards) err("y", `${backwards} span(s) end before they start.`, `Check that "y" is [start, end], in that order.`)
+    }
+    return
+  }
+
+  checkColumn("x", spec.x, type === "scatter")
+
+  if (Array.isArray(spec.y)) {
+    if (spec.y.length === 0) err("y", '"y" must not be empty.')
+    spec.y.forEach((col, i) => {
+      checkColumn(`y[${i}]`, col, true)
+    })
+  } else {
+    checkColumn("y", spec.y, true)
+  }
+
+  if (spec.series !== undefined) {
+    checkColumn("series", spec.series, false)
+    if (Array.isArray(spec.y) && spec.y.length > 1) {
+      err("series", '"series" needs a single "y" column.', 'Use "series" for long data, or a "y" list for wide data, not both.')
+    }
+  }
+
+  if (spec.size !== undefined) {
+    if (type !== "scatter") warn("size", '"size" only applies to scatter charts.')
+    else checkColumn("size", spec.size, true)
+  }
+
+  if (type === "donut" || type === "pie") {
+    if (spec.series !== undefined || (Array.isArray(spec.y) && spec.y.length > 1)) {
+      err("y", `A ${type} chart shows one value column.`, 'Set "y" to one column and remove "series".')
+    } else if (issues.every((i) => i.severity !== "error")) {
+      const neg = rows.some((r) => (num(r[yColumns(spec as unknown as ChartSpec)[0]!]) ?? 0) < 0)
+      if (neg) err("y", `A ${type} chart cannot show negative values.`, 'Use type "bar" instead.')
+    }
+  }
+
+  for (const key of ["stacked", "horizontal", "labels", "legend"] as const) {
+    if (spec[key] !== undefined && typeof spec[key] !== "boolean") err(key, `"${key}" must be true or false.`)
+  }
+  if (spec.stacked && !["bar", "area"].includes(type as string)) warn("stacked", '"stacked" only applies to bar and area charts.')
+  if (spec.horizontal && type !== "bar") warn("horizontal", '"horizontal" only applies to bar charts.')
+
+  if (spec.curve !== undefined && !(CURVES as readonly unknown[]).includes(spec.curve)) {
+    err("curve", `"curve" must be one of ${list(CURVES)}.`)
+  }
+
+  if (spec.rules !== undefined) {
+    if (!Array.isArray(spec.rules)) {
+      err("rules", '"rules" must be a list.', 'Example: [{"y": 200, "label": "SLO"}, {"y": "mean"}].')
+    } else {
+      spec.rules.forEach((r, i) => {
+        const rule = r as Record<string, unknown> | null
+        if (!rule || (typeof rule.y !== "number" && rule.y !== "mean")) err(`rules[${i}].y`, '"y" must be a number or "mean".')
+        else if (rule.label !== undefined && typeof rule.label !== "string") err(`rules[${i}].label`, '"label" must be a string.')
+      })
+      if (spec.type === "donut" || spec.type === "pie") warn("rules", `"rules" do not apply to ${spec.type} charts.`)
+    }
+  }
+
+  if (spec.highlight !== undefined) {
+    // Scatter highlights a series; every other chart highlights a category.
+    const key = type === "scatter" ? (spec.series as string | undefined) : (spec.x as string)
+    const cats = [...new Set(rows.map((r) => String(r[key ?? ""] ?? "")))]
+    if (typeof spec.highlight !== "string") err("highlight", '"highlight" must be a category name.')
+    else if (!cats.includes(spec.highlight)) {
+      const s = suggest(spec.highlight, cats)
+      err(
+        "highlight",
+        `"${spec.highlight}" is not a value of "${key}".`,
+        s ? `Did you mean "${s}"?` : `Values: ${list(cats.slice(0, 12))}.`,
+      )
+    }
+  }
+}
+
+function checkFlame(spec: Record<string, unknown>, err: Report, warn: Report) {
+  if (spec.data !== undefined) warn("data", '"data" is ignored by flamegraph charts.', 'Pass the profile in "profile".')
+  let root: Frame | undefined
+  for (const key of ["profile", "baseline"] as const) {
+    const v = spec[key]
+    const pathKey = `${key}Path`
+    if (v === undefined) {
+      if (spec[pathKey] !== undefined)
+        err(pathKey, `"${pathKey}" is only read by the CLI and MCP server.`, `Pass the profile itself in "${key}".`)
+      else if (key === "profile") err("profile", '"profile" is required.', "Send folded stacks, speedscope JSON or a V8 .cpuprofile.")
+      continue
+    }
+    try {
+      const parsed = parseProfile(v)
+      if (key === "profile") root = parsed.root
+      if (parsed.root.total <= 0) err(key, `"${key}" has no samples.`)
+    } catch (e) {
+      if (e instanceof ProfileError) err(key, e.message, e.fix)
+      else throw e
+    }
+  }
+  if (spec.focus !== undefined) {
+    if (typeof spec.focus !== "string") err("focus", '"focus" must be a frame name.')
+    else if (root && !findFrame(root, spec.focus)) {
+      const s = suggest(spec.focus, [...frameNames(root)])
+      err("focus", `No frame named "${spec.focus}".`, s ? `Did you mean "${s}"?` : "Use a function name from the profile.")
+    }
+  }
+  for (const key of ["icicle", "normalize"] as const) {
+    if (spec[key] !== undefined && typeof spec[key] !== "boolean") err(key, `"${key}" must be true or false.`)
+  }
 }

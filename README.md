@@ -1,12 +1,15 @@
 <div align="center">
 
-<img src="docs/img/logo.png" alt="plotty" width="440">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.png">
+  <img src="docs/img/logo-light.png" alt="The word plotty drawn as points on a scatter plot" width="640">
+</picture>
 
----
+<sub>The logo is a plotty scatter chart. <a href="scripts/logo.ts">Here's the spec.</a></sub>
 
-Beautiful charts for AI agents. JSON in, a designed chart out, plus what's wrong with it.
+### Beautiful charts for AI agents. JSON in, a designed chart out, plus what's wrong with it.
 
-[Install](#install) • [Charts](#what-it-draws) • [Self-check](#the-agent-checks-its-own-work) • [Themes](#make-it-yours) • [Roadmap](#next-performance-charts)
+[Install](#install) • [Charts](#what-it-draws) • [Perf](#performance-charts) • [Self-check](#the-agent-checks-its-own-work) • [Themes](#make-it-yours)
 
 <br>
 
@@ -183,16 +186,61 @@ console.log(result.issues)
 No browser and no canvas: layout is pure TypeScript, and PNGs come from [resvg](https://github.com/linebender/resvg) with
 bundled fonts.
 
-## Next: performance charts
+## Performance charts
 
-plotty is built for agents doing optimization work. Coming up:
+Built for agents doing optimization work. Point it at a profile, a benchmark run or a trace.
 
-- **Flamegraphs** from folded stacks, speedscope and `.cpuprofile`
-- **Diff flamegraphs**: before vs after, red slower, blue faster
-- **Benchmark comparisons** with `−32%` deltas and error bars
-- **Latency distributions** and trace timelines
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/flamediff-dark.png">
+  <img src="docs/img/flamediff-light.png" alt="Diff flamegraph: pg.execute got faster, redis and cache.get are new" width="880">
+</picture>
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works.
+```json
+{ "type": "flamegraph", "profilePath": "after.cpuprofile", "baselinePath": "before.cpuprofile" }
+```
+
+Flamegraphs read folded stacks, [speedscope](https://www.speedscope.app) JSON and V8 `.cpuprofile` files, so
+`bun --cpu-prof`, `node --cpu-prof`, Chrome DevTools, `perf script | stackcollapse` and py-spy all work. Add `focus` to
+drill into one function.
+
+<table>
+<tr>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/bench-dark.png">
+  <img src="docs/img/bench-light.png" alt="Benchmark comparison with error bars and deltas">
+</picture>
+</td>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/latency-dark.png">
+  <img src="docs/img/latency-light.png" alt="Latency histogram, after vs before, with p50, p95 and p99">
+</picture>
+</td>
+</tr>
+<tr>
+<td>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/flame-dark.png">
+  <img src="docs/img/flame-light.png" alt="Flamegraph tinted by self time">
+</picture>
+</td>
+<td>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/trace-dark.png">
+  <img src="docs/img/trace-light.png" alt="Trace waterfall for POST /checkout">
+</picture>
+</td>
+</tr>
+</table>
+
+`bench` marks a difference that sits inside the error bars with `~` and tells the agent it may be noise.
+
+## Roadmap
+
+- Interactive HTML output: tooltips and click-to-drill
+- Combo bar + line, heatmap, sparkline, KPI grid
+- Time axis and annotations
 
 ## Develop
 

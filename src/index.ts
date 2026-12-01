@@ -1,6 +1,10 @@
+import { bench } from "./charts/bench"
 import { cartesian } from "./charts/cartesian"
+import { flamegraph } from "./charts/flame"
+import { histogram } from "./charts/histogram"
 import { radial } from "./charts/radial"
 import { scatter } from "./charts/scatter"
+import { timeline } from "./charts/timeline"
 import { lint } from "./lint"
 import { toPng } from "./render/png"
 import { toSvg } from "./render/svg"
@@ -19,11 +23,30 @@ export function render(input: unknown): RenderResult {
   const spec = input as ChartSpec
   const theme = resolveTheme(spec.theme)
   const width = spec.width ?? 720
-  const height = spec.height ?? (spec.type === "donut" || spec.type === "pie" ? 400 : 440)
-  const build = spec.type === "scatter" ? scatter : spec.type === "donut" || spec.type === "pie" ? radial : cartesian
-  const scene = build(spec, theme, width, height)
+  const scene = build(spec, theme, width)
   issues.push(...lint(scene, spec, theme))
   return { ok: true, svg: toSvg(scene), scene, issues }
+}
+
+/** Flamegraph, bench and timeline size their height to their rows unless `height` is set. */
+function build(spec: ChartSpec, theme: ReturnType<typeof resolveTheme>, width: number): Scene {
+  switch (spec.type) {
+    case "flamegraph":
+      return flamegraph(spec, theme, width, spec.height)
+    case "bench":
+      return bench(spec, theme, width, spec.height)
+    case "timeline":
+      return timeline(spec, theme, width, spec.height)
+    case "histogram":
+      return histogram(spec, theme, width, spec.height ?? 420)
+    case "scatter":
+      return scatter(spec, theme, width, spec.height ?? 440)
+    case "donut":
+    case "pie":
+      return radial(spec, theme, width, spec.height ?? 400)
+    default:
+      return cartesian(spec, theme, width, spec.height ?? 440)
+  }
 }
 
 export function formatIssues(issues: Issue[]): string {
@@ -33,6 +56,7 @@ export function formatIssues(issues: Issue[]): string {
     .join("\n")
 }
 
+export { type Profile, parseProfile } from "./profile"
 export type { ChartSpec, ChartType, Issue, NumberFormat } from "./spec"
 export { THEME_NAMES, type Theme, type ThemeName, themes } from "./theme"
 export { lint, resolveTheme, toPng, toSvg, validate }

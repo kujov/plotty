@@ -192,6 +192,103 @@ const showcase: Record<string, Record<string, unknown>> = {
   },
 }
 
+// A request handler profile, before and after adding a query cache.
+const stacks = (cache: boolean) =>
+  [
+    ["main;http.serve;router.dispatch;checkout.handle;cart.load;db.query;pg.execute", cache ? 520 : 2400],
+    ["main;http.serve;router.dispatch;checkout.handle;cart.load;db.query;pg.parseRows", cache ? 140 : 610],
+    ["main;http.serve;router.dispatch;checkout.handle;cart.load;cache.get;redis.call", cache ? 310 : 0],
+    ["main;http.serve;router.dispatch;checkout.handle;pricing.compute;tax.rules", 640],
+    ["main;http.serve;router.dispatch;checkout.handle;pricing.compute;currency.convert", 220],
+    ["main;http.serve;router.dispatch;checkout.handle;render.json;JSON.stringify", 760],
+    ["main;http.serve;router.dispatch;checkout.handle;render.json;gzip.deflate", 380],
+    ["main;http.serve;router.dispatch;auth.verify;jwt.decode", 260],
+    ["main;http.serve;router.dispatch;auth.verify;crypto.verify", 410],
+    ["main;http.serve;router.dispatch;checkout.handle", 120],
+    ["main;http.serve;tls.read", 330],
+    ["main;http.serve;body.parse;JSON.parse", 290],
+    ["main;gc.minor", cache ? 240 : 380],
+    ["main;gc.major", cache ? 90 : 210],
+  ]
+    .filter(([, n]) => (n as number) > 0)
+    .map(([stack, n]) => `${stack} ${n}`)
+    .join("\n")
+
+// Log-normal latency samples via Box-Muller.
+const lognormal = (median: number, spread: number, n: number) =>
+  Array.from({ length: n }, () => {
+    const z = Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2 * Math.PI * rand())
+    return Math.round(median * Math.exp(spread * z) * 10) / 10
+  })
+
+const perf: Record<string, Record<string, unknown>> = {
+  flame: {
+    type: "flamegraph",
+    title: "Checkout CPU profile",
+    subtitle: "Folded stacks, 60s sample after the cache shipped",
+    profile: stacks(true),
+    width: 880,
+  },
+  flamediff: {
+    type: "flamegraph",
+    title: "What the cache changed",
+    subtitle: "Red frames got slower, blue got faster, by CPU time",
+    profile: stacks(true),
+    baseline: stacks(false),
+    width: 880,
+  },
+  bench: {
+    type: "bench",
+    title: "Benchmarks vs main",
+    subtitle: "ms per op, mean ± stddev over 30 runs",
+    data: [
+      { name: "parse 1MB JSON", main: 12.4, pr: 8.1, mainSd: 0.4, prSd: 0.3 },
+      { name: "render template", main: 3.9, pr: 3.8, mainSd: 0.3, prSd: 0.3 },
+      { name: "checkout e2e", main: 182, pr: 121, mainSd: 9, prSd: 7 },
+      { name: "cold start", main: 41, pr: 44, mainSd: 1.2, prSd: 1.1 },
+      { name: "gzip 10MB", main: 96, pr: 71, mainSd: 3, prSd: 2.5 },
+    ],
+    x: "name",
+    y: ["main", "pr"],
+    error: ["mainSd", "prSd"],
+    width: 880,
+  },
+  latency: {
+    type: "histogram",
+    title: "Request latency",
+    subtitle: "GET /checkout, ms, 5,000 requests each",
+    data: [
+      ...lognormal(120, 0.45, 5000).map((ms) => ({ ms, build: "after" })),
+      ...lognormal(260, 0.5, 5000).map((ms) => ({ ms, build: "before" })),
+    ].filter((r) => r.ms < 900),
+    x: "ms",
+    series: "build",
+    width: 880,
+    height: 440,
+  },
+  trace: {
+    type: "timeline",
+    title: "Trace: POST /checkout",
+    subtitle: "ms since request start",
+    data: [
+      { span: "POST /checkout", start: 0, end: 214, service: "gateway" },
+      { span: "auth.verify", start: 4, end: 22, service: "auth" },
+      { span: "cart.load", start: 24, end: 61, service: "api" },
+      { span: "cache.get cart:91f", start: 25, end: 29, service: "redis" },
+      { span: "db.query items", start: 30, end: 58, service: "postgres" },
+      { span: "pricing.compute", start: 62, end: 118, service: "api" },
+      { span: "tax.rules", start: 70, end: 109, service: "api" },
+      { span: "payment.authorize", start: 120, end: 196, service: "payments" },
+      { span: "render.json", start: 198, end: 211, service: "api" },
+    ],
+    x: "span",
+    y: ["start", "end"],
+    series: "service",
+    width: 880,
+  },
+}
+Object.assign(showcase, perf)
+
 const out = join(import.meta.dir, "..", "docs", "img")
 mkdirSync(out, { recursive: true })
 

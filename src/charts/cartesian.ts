@@ -39,7 +39,8 @@ export function cartesian(spec: ChartSpec, theme: Theme, width: number, height: 
   const { categories, series } = toCategoryData(spec)
   const stacked = !!spec.stacked && (spec.type === "bar" || spec.type === "area")
 
-  const items = series.length > 1 || spec.series ? series.map((s, i) => ({ name: s.name, paint: paints.series(i) })) : []
+  const items =
+    spec.legend !== false && (series.length > 1 || spec.series) ? series.map((s, i) => ({ name: s.name, paint: paints.series(i) })) : []
   const top = header(spec, theme, width, nodes, items)
 
   let lo = Infinity

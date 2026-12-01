@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 import { readFileSync, writeFileSync } from "node:fs"
+import { dirname, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import { SPEC_DOC } from "./docs"
+import { loadProfilePaths } from "./files"
 import { formatIssues, render, toPng } from "./index"
 
 const HELP = `plotty: beautiful charts from a JSON spec
@@ -31,12 +33,27 @@ function readSpec(path?: string): unknown {
     process.exit(2)
   }
   const text = path === "-" ? readFileSync(0, "utf8") : readFileSync(path, "utf8")
+  let spec: unknown
   try {
-    return JSON.parse(text)
+    spec = JSON.parse(text)
   } catch (e) {
     console.error(`Spec is not valid JSON: ${(e as Error).message}`)
     process.exit(1)
   }
+  // The CLI runs as the user, so profile paths are read as given, relative to the spec file.
+  const base = path === "-" ? process.cwd() : dirname(resolve(path))
+  const loaded = loadProfilePaths(spec, (p) => {
+    try {
+      return { text: readFileSync(resolve(base, p), "utf8") }
+    } catch (e) {
+      return { error: (e as Error).message }
+    }
+  })
+  if ("error" in loaded) {
+    console.error(`${loaded.path}: ${loaded.error}`)
+    process.exit(1)
+  }
+  return loaded.spec
 }
 
 switch (values.help ? "help" : cmd) {

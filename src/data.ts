@@ -31,7 +31,7 @@ export function num(v: unknown): number | null {
 }
 
 export function yColumns(spec: ChartSpec): string[] {
-  return Array.isArray(spec.y) ? spec.y : [spec.y]
+  return Array.isArray(spec.y) ? spec.y : spec.y === undefined ? [] : [spec.y]
 }
 
 /** Rows to one value per category per series. Duplicate categories are summed. */
@@ -40,7 +40,7 @@ export function toCategoryData(spec: ChartSpec): CategoryData {
   const index = new Map<string, number>()
   const categories: string[] = []
   const catIndex = (row: Record<string, unknown>) => {
-    const c = String(row[spec.x] ?? "")
+    const c = String(row[spec.x!] ?? "")
     let i = index.get(c)
     if (i === undefined) {
       i = categories.length
@@ -64,7 +64,7 @@ export function toCategoryData(spec: ChartSpec): CategoryData {
     values[i] = (values[i] ?? 0) + v
   }
 
-  for (const row of spec.data) {
+  for (const row of spec.data ?? []) {
     const i = catIndex(row)
     if (spec.series) add(String(row[spec.series] ?? ""), i, num(row[ys[0]!]))
     else for (const y of ys) add(y, i, num(row[y]))
@@ -88,8 +88,8 @@ export function toScatterData(spec: ChartSpec): ScatterSeries[] {
     }
     pts.push(p)
   }
-  for (const row of spec.data) {
-    const x = num(row[spec.x])
+  for (const row of spec.data ?? []) {
+    const x = num(row[spec.x!])
     if (x === null) continue
     const size = spec.size ? num(row[spec.size]) : null
     if (spec.series) {

@@ -55,6 +55,8 @@ export interface Scene {
   gradients: Gradient[]
   patterns: Pattern[]
   nodes: Node[]
+  /** Findings the chart knows about while laying out, e.g. cut-off frames. Lint reports them. */
+  notes?: { message: string; fix?: string }[]
 }
 
 export type Point = [number, number]
