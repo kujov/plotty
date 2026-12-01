@@ -357,6 +357,46 @@ const spectrum: Record<string, Record<string, unknown>> = {
 }
 Object.assign(showcase, spectrum)
 
+// The self-check loop: a first try that lint flags, and the fix it suggests.
+const cpuByService = [
+  ["search", 412],
+  ["checkout", 288],
+  ["feed", 196],
+  ["auth", 141],
+  ["images", 120],
+  ["payments", 96],
+  ["email", 61],
+  ["webhooks", 44],
+  ["search-index", 38],
+  ["exports", 22],
+  ["admin", 15],
+].map(([s, ms]) => ({ s, ms }))
+const loop: Record<string, Record<string, unknown>> = {
+  "loop-before": {
+    type: "donut",
+    title: "CPU time by service",
+    subtitle: "ms per request",
+    data: cpuByService,
+    x: "s",
+    y: "ms",
+    width: 560,
+    height: 400,
+  },
+  "loop-after": {
+    type: "bar",
+    horizontal: true,
+    highlight: "search",
+    title: "CPU time by service",
+    subtitle: "ms per request",
+    data: cpuByService,
+    x: "s",
+    y: "ms",
+    width: 560,
+    height: 400,
+  },
+}
+Object.assign(showcase, loop)
+
 const out = join(import.meta.dir, "..", "docs", "img")
 mkdirSync(out, { recursive: true })
 
