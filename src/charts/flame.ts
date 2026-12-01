@@ -1,6 +1,7 @@
-import { hash, mix, oklch, textOn } from "../color"
+import { hash, mix, scaleHex, textOn } from "../color"
 import { header, type LegendItem } from "../layout"
 import { depth, type Frame, findFrame, parseProfile } from "../profile"
+import type { ScaleName, Step } from "../scales"
 import type { Node, Scene } from "../scene"
 import type { ChartSpec } from "../spec"
 import { type FontName, typeface } from "../text"
@@ -48,8 +49,8 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
     }
   }
 
-  const slower = theme.negative
-  const faster = dark ? "#5AA9FF" : "#2563EB"
+  const slower = scaleHex("red", 9, dark ? "dark" : "light")
+  const faster = scaleHex("blue", 9, dark ? "dark" : "light")
   const items: LegendItem[] = before
     ? [
         { name: "Slower", paint: { fill: slower, color: slower } },
@@ -91,14 +92,18 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
   const k = plotW / (root.total || 1)
   const base = mix(theme.background, theme.neutral, dark ? 0.75 : 0.6)
 
-  // Each package (the name before the first "." "::" "/" or "#") gets a stable hue, so
-  // db.* frames match across charts and runs. Hotter frames are brighter and more saturated.
+  // Package: the name before the first "." "::" "/" or "#". Same package, same scale, across charts and runs.
   const pkg = (name: string) => name.split(/\.|::|\/|#/)[0] || name
-  const hueOf = (name: string) => (hash(pkg(name)) % 12) * 30 + 15
-  const heat = (name: string, t: number) =>
-    dark ? oklch(0.38 + 0.24 * t, 0.06 + 0.07 * t, hueOf(name)) : oklch(0.9 - 0.2 * t, 0.045 + 0.07 * t, hueOf(name))
+  // Each package walks its own oklch.fyi scale, from a quiet step for cold frames to the step-9 solid for the hottest.
+  const mode = dark ? "dark" : "light"
+  const HUES: ScaleName[] = ["blue", "orange", "green", "purple", "pink", "cyan", "amber", "teal", "indigo", "lime", "tomato", "emerald"]
+  const scaleOf = (name: string) => HUES[hash(pkg(name)) % HUES.length]!
+  // Dark mode starts a step higher, since dark step 3 nearly matches the card.
+  const coldStep = dark ? 4 : 3
+  const ramp = (scale: ScaleName, t: number) => scaleHex(scale, (coldStep + Math.round(t * (9 - coldStep))) as Step, mode)
+  const heat = (name: string, t: number) => ramp(scaleOf(name), t)
 
-  // Heat: tint by self share relative to the hottest frame.
+  // Heat: tint by self time relative to the hottest frame.
   let maxSelf = 0
   const walk = (f: Frame) => {
     maxSelf = Math.max(maxSelf, f.self)
@@ -108,7 +113,6 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
 
   const scaleA = spec.normalize ? after.root.total : 1
   const beforeShares = before ? selfByPath(before.root, spec.normalize ? before.root.total : 1, []) : undefined
-  const prefix = crumbs
   let maxDelta = 0
   const deltas = new Map<Frame, number>()
   if (beforeShares) {
@@ -119,14 +123,14 @@ export function flamegraph(spec: ChartSpec, theme: Theme, width: number, fixedHe
       maxDelta = Math.max(maxDelta, Math.abs(d))
       for (const c of f.children) collect(c, [...path, f.name])
     }
-    collect(root, prefix)
+    collect(root, crumbs)
   }
 
   const fillFor = (f: Frame): string => {
     if (beforeShares) {
       const d = deltas.get(f) ?? 0
       if (!maxDelta || !d) return base
-      return mix(base, d > 0 ? slower : faster, Math.sqrt(Math.abs(d) / maxDelta))
+      return ramp(d > 0 ? "red" : "blue", Math.sqrt(Math.abs(d) / maxDelta))
     }
     if (f === root || f.name === "all") return base
     return heat(f.name, maxSelf ? f.self / maxSelf : 0)

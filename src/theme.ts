@@ -1,4 +1,11 @@
+import { scaleHex } from "./color"
+import type { ScaleName, Step } from "./scales"
 import type { FontName } from "./text"
+
+const L = (name: ScaleName, n: Step) => scaleHex(name, n, "light")
+const D = (name: ScaleName, n: Step) => scaleHex(name, n, "dark")
+/** Series order: accent, a quiet gray for "before" or "other", then hues far apart from their neighbors. */
+const SERIES: ScaleName[] = ["blue", "slate", "orange", "green", "purple", "pink", "cyan", "amber", "red", "teal"]
 
 export interface Theme {
   /** Card fill. */
@@ -42,21 +49,21 @@ export interface Theme {
 }
 
 // Soft card, one blue accent, labels on the right.
+// oklch.fyi scales: solids at step 9, borders and grid at 4 to 8, text at 11 and 12.
 const light: Theme = {
   background: "#FFFFFF",
-  border: "#E7E7EA",
+  border: L("slate", 6),
   cardRadius: 16,
-  foreground: "#18181B",
-  muted: "#71717A",
-  grid: "#EFEFF1",
+  foreground: L("slate", 12),
+  muted: L("slate", 11),
+  grid: L("slate", 4),
   gridDash: "",
-  axis: "#D4D4D8",
-  neutral: "#C4C4CB",
-  // OKLCH-even: every hue at the same perceived lightness, gray second for "before" or "other".
-  palette: ["#4C7DD9", "#9C9CA6", "#DF6A55", "#1A9951", "#AF5BAD", "#A67700", "#0097AA", "#C8536F"],
+  axis: L("slate", 7),
+  neutral: L("slate", 8),
+  palette: SERIES.map((name) => L(name, 9)),
   titleMark: "",
-  positive: "#16A34A",
-  negative: "#DC2626",
+  positive: L("green", 11),
+  negative: L("red", 11),
   font: "sans",
   fontSize: 12,
   titleSize: 15,
@@ -71,16 +78,16 @@ const light: Theme = {
 
 const dark: Theme = {
   ...light,
-  background: "#18181A",
-  border: "#2A2A2D",
-  foreground: "#F4F4F5",
-  muted: "#8B8B92",
-  grid: "#27272A",
-  axis: "#3F3F46",
-  neutral: "#52525B",
-  palette: ["#83B0FF", "#8B8B92", "#F8907C", "#6BC987", "#DD92DB", "#D7A94F", "#00C8D8", "#F68CA1"],
-  positive: "#4ADE80",
-  negative: "#F87171",
+  background: D("gray", 2),
+  border: D("gray", 4),
+  foreground: D("gray", 12),
+  muted: D("slate", 10),
+  grid: D("gray", 3),
+  axis: D("gray", 6),
+  neutral: D("gray", 7),
+  palette: SERIES.map((name) => D(name, 9)),
+  positive: D("green", 11),
+  negative: D("red", 11),
 }
 
 // Pure black, large title, dotted grid, indigo.
@@ -95,7 +102,7 @@ const midnight: Theme = {
   gridDash: "1 4",
   axis: "#3A3B40",
   neutral: "#34353D",
-  palette: ["#7C80F4", "#8A8F98", "#4EA7FC", "#C49BF7", "#4CB782", "#F2994A", "#EB5757", "#F2C94C"],
+  palette: ["indigo", ...SERIES.filter((n) => n !== "blue")].map((name) => D(name as ScaleName, 10)),
   titleSize: 26,
   padding: 32,
   lineWidth: 1.5,

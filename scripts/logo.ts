@@ -35,5 +35,5 @@ function svg(ink: string, accent: string): string {
 }
 
 const out = join(import.meta.dir, "..", "docs", "img")
-writeFileSync(join(out, "logo-dark.png"), toPng(svg("#F7F8F8", "#7C80F4")))
-writeFileSync(join(out, "logo-light.png"), toPng(svg("#18181B", "#2563EB")))
+writeFileSync(join(out, "logo-dark.png"), toPng(svg("#F7F8F8", "#A8ABFF")))
+writeFileSync(join(out, "logo-light.png"), toPng(svg("#18181B", "#1679E1")))

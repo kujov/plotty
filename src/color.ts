@@ -1,3 +1,5 @@
+import { type ScaleName, type Step, step } from "./scales"
+
 function rgb(hex: string): [number, number, number] | null {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())
   if (!m) return null
@@ -52,4 +54,9 @@ export function hash(text: string): number {
   let h = 2166136261
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
   return h >>> 0
+}
+
+/** A scale step as hex. */
+export function scaleHex(name: ScaleName, n: Step, mode: "light" | "dark"): string {
+  return oklch(...step(name, n, mode)).toUpperCase()
 }
