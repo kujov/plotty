@@ -5,7 +5,7 @@
   <img src="docs/img/logo-light.png" alt="plotty" width="420">
 </picture>
 
-### Charts your AI agent can actually ship.
+### Charts your AI agent can check and fix itself.
 
 JSON in, a designed chart out, plus a list of what's wrong with it.<br>
 Built for performance work: flamegraphs, benchmark diffs, latency, traces.
