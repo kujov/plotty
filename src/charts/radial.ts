@@ -1,21 +1,25 @@
 import { toCategoryData } from "../data"
 import { formatter } from "../format"
-import { colorAt, header, type LegendItem, legend, legendColumn } from "../layout"
+import { colorAt, header, legendTable } from "../layout"
 import type { Node, Scene } from "../scene"
 import type { ChartSpec } from "../spec"
-import { measure } from "../text"
 import type { Theme } from "../theme"
 import { f, scene } from "./common"
 
-function arc(cx: number, cy: number, r0: number, r1: number, a0: number, a1: number): string {
+const point = (cx: number, cy: number, r: number, a: number) => `${f(cx + r * Math.sin(a))},${f(cy - r * Math.cos(a))}`
+
+/** Centerline arc, for stroked donut segments. Angles from 12 o'clock, clockwise. */
+function arcLine(cx: number, cy: number, r: number, a0: number, a1: number): string {
   a1 = Math.min(a1, a0 + Math.PI * 2 - 1e-4)
-  const p = (r: number, a: number) => `${f(cx + r * Math.sin(a))},${f(cy - r * Math.cos(a))}`
-  const large = a1 - a0 > Math.PI ? 1 : 0
-  if (r0 <= 0) return `M${f(cx)},${f(cy)}L${p(r1, a0)}A${f(r1)},${f(r1)} 0 ${large} 1 ${p(r1, a1)}Z`
-  return `M${p(r1, a0)}A${f(r1)},${f(r1)} 0 ${large} 1 ${p(r1, a1)}L${p(r0, a1)}A${f(r0)},${f(r0)} 0 ${large} 0 ${p(r0, a0)}Z`
+  return `M${point(cx, cy, r, a0)}A${f(r)},${f(r)} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${point(cx, cy, r, a1)}`
 }
 
-/** donut and pie. */
+function wedge(cx: number, cy: number, r: number, a0: number, a1: number): string {
+  a1 = Math.min(a1, a0 + Math.PI * 2 - 1e-4)
+  return `M${f(cx)},${f(cy)}L${point(cx, cy, r, a0)}A${f(r)},${f(r)} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${point(cx, cy, r, a1)}Z`
+}
+
+/** donut and pie, with a table legend. */
 export function radial(spec: ChartSpec, theme: Theme, width: number, height: number): Scene {
   const nodes: Node[] = []
   const pad = theme.padding
@@ -27,74 +31,109 @@ export function radial(spec: ChartSpec, theme: Theme, width: number, height: num
   const pct = (v: number) => (total ? `${((v / total) * 100).toFixed(v / total < 0.1 ? 1 : 0)}%` : "0%")
 
   const top = header(spec, theme, width, nodes)
-  const items: LegendItem[] = categories.map((c, i) => ({ name: c, color: colorAt(theme, i), note: pct(values[i]!) }))
+  const rows = categories.map((c, i) => ({
+    item: { name: c, paint: { fill: colorAt(theme, i), color: colorAt(theme, i) } },
+    value: fmt(values[i]!),
+    share: pct(values[i]!),
+  }))
 
-  // Legend to the right on wide canvases, below on tall ones.
-  const side = width >= (height - top) * 1.25
+  // Table to the right on wide canvases, below on tall ones.
+  const rowH = fs + 1 + 16
+  const side = width >= (height - top) * 1.3
   let cx: number
   let cy: number
   let r: number
   if (side) {
-    const legendW = Math.min(240, Math.max(...items.map((it) => measure(it.name, fs) + measure(it.note!, fs))) + 40)
-    const gap = 48
-    r = Math.min(width - pad * 2 - gap - legendW, height - top - pad) / 2
-    // Center donut and legend as one group.
-    const startX = (width - (r * 2 + gap + legendW)) / 2
+    const tableW = Math.min(300, (width - pad * 2) * 0.48)
+    const gap = 40
+    r = Math.min(width - pad * 2 - gap - tableW, height - top - pad) / 2
+    const startX = pad + Math.max(0, (width - pad * 2 - (r * 2 + gap + tableW)) / 2)
     cx = startX + r
     cy = top + (height - top - pad) / 2
-    const legendH = items.length * (fs + 12)
-    legendColumn(items, theme, startX + r * 2 + gap, cy - legendH / 2, legendW, nodes)
+    legendTable(rows, theme, startX + r * 2 + gap, cy - (rows.length * rowH) / 2, tableW, nodes)
   } else {
-    const probe: Node[] = []
-    const legendH = legend(items, theme, pad, 0, width - pad * 2, probe)
-    r = Math.min(width - pad * 2, height - top - pad * 2 - legendH) / 2
+    const tableH = rows.length * rowH
+    r = Math.min(width - pad * 2, height - top - pad * 2 - tableH - 16) / 2
     cx = width / 2
     cy = top + r
-    legend(items, theme, pad, top + r * 2 + pad, width - pad * 2, nodes)
+    legendTable(rows, theme, pad, top + r * 2 + 24, width - pad * 2, nodes)
   }
 
-  const hole = spec.type === "donut" ? r * 0.62 : 0
-  let a = 0
-  values.forEach((v, i) => {
-    if (v <= 0 || total === 0) return
-    const sweep = (v / total) * Math.PI * 2
-    nodes.push({
-      kind: "path",
-      role: "mark",
-      series: categories[i],
-      d: arc(cx, cy, hole, r, a, a + sweep),
-      fill: colorAt(theme, i),
-      stroke: theme.background,
-      width: values.filter((x) => x > 0).length > 1 ? 2 : 0,
+  const live = values.filter((v) => v > 0).length
+  if (spec.type === "donut") {
+    const thick = Math.max(8, r * 0.17)
+    const mid = r - thick / 2
+    // Rounded ends need room: the gap covers the cap overhang on both sides.
+    const gapA = live > 1 ? (thick + 4) / mid : 0
+    let a = 0
+    values.forEach((v, i) => {
+      if (v <= 0 || total === 0) return
+      const sweep = (v / total) * Math.PI * 2
+      const a0 = a + gapA / 2
+      const a1 = a + sweep - gapA / 2
+      a += sweep
+      if (a1 <= a0) {
+        nodes.push({
+          kind: "circle",
+          role: "mark",
+          series: categories[i],
+          ...pos(cx, cy, mid, a - sweep / 2),
+          r: thick / 2,
+          fill: colorAt(theme, i),
+        })
+        return
+      }
+      nodes.push({
+        kind: "path",
+        role: "mark",
+        series: categories[i],
+        d: arcLine(cx, cy, mid, a0, a1),
+        stroke: colorAt(theme, i),
+        width: thick,
+        cap: theme.radius === 0 ? "butt" : "round",
+      })
     })
-    a += sweep
-  })
-
-  if (hole > 0) {
-    const size = Math.round(Math.min(theme.titleSize * 1.6, hole * 0.42))
+    const size = Math.round(Math.min(theme.kpiSize, (r - thick) * 0.42))
+    const label = spec.kpi?.label ?? "Total"
     nodes.push({
       kind: "text",
       role: "center-label",
       x: cx,
-      y: cy - 2,
-      size,
-      weight: 600,
-      fill: theme.foreground,
-      anchor: "middle",
-      baseline: "alphabetic",
-      text: fmt(total),
-    })
-    nodes.push({
-      kind: "text",
-      role: "center-label",
-      x: cx,
-      y: cy + 6,
-      size: fs,
+      y: cy - size * 0.55,
+      size: fs + 1,
       fill: theme.muted,
       anchor: "middle",
-      baseline: "hanging",
-      text: "Total",
+      text: label,
+    })
+    nodes.push({
+      kind: "text",
+      role: "center-label",
+      x: cx,
+      y: cy + size * 0.55,
+      size,
+      weight: 500,
+      fill: theme.foreground,
+      anchor: "middle",
+      text: fmt(total),
+    })
+  } else {
+    let a = 0
+    values.forEach((v, i) => {
+      if (v <= 0 || total === 0) return
+      const sweep = (v / total) * Math.PI * 2
+      nodes.push({
+        kind: "path",
+        role: "mark",
+        series: categories[i],
+        d: wedge(cx, cy, r, a, a + sweep),
+        fill: colorAt(theme, i),
+        stroke: theme.background,
+        width: live > 1 ? 2 : 0,
+      })
+      a += sweep
     })
   }
   return scene(theme, width, height, nodes)
 }
+
+const pos = (cx: number, cy: number, r: number, a: number) => ({ cx: cx + r * Math.sin(a), cy: cy - r * Math.cos(a) })

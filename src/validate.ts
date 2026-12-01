@@ -1,5 +1,6 @@
 import { num, yColumns } from "./data"
-import { CHART_TYPES, type ChartSpec, type Issue, NUMBER_FORMATS, SPEC_KEYS } from "./spec"
+import { CHART_TYPES, type ChartSpec, CURVES, type Issue, NUMBER_FORMATS, SPEC_KEYS } from "./spec"
+import { FONT_NAMES } from "./text"
 import { THEME_KEYS, THEME_NAMES } from "./theme"
 
 function distance(a: string, b: string): number {
@@ -30,11 +31,16 @@ export function suggest(input: string, options: readonly string[]): string | und
 
 const list = (xs: readonly string[]) => xs.map((x) => `"${x}"`).join(", ")
 
-const COLOR_TOKENS = ["background", "foreground", "muted", "grid", "axis"] as const
+const COLOR_TOKENS = ["background", "foreground", "muted", "grid", "axis", "neutral", "positive", "negative"] as const
+/** Colors that may also be "" to turn the element off. */
+const OPTIONAL_COLOR_TOKENS = ["border", "titleMark"] as const
 const NUMBER_TOKENS: Record<string, [number, number]> = {
   fontSize: [6, 48],
   titleSize: [8, 96],
+  titleWeight: [100, 900],
+  kpiSize: [12, 120],
   radius: [0, 32],
+  cardRadius: [0, 64],
   padding: [0, 200],
   lineWidth: [0.5, 12],
 }
@@ -164,8 +170,53 @@ export function validate(input: unknown): Issue[] {
     }
   }
 
-  for (const key of ["title", "subtitle"] as const) {
+  for (const key of ["eyebrow", "title", "subtitle"] as const) {
     if (spec[key] !== undefined && typeof spec[key] !== "string") err(key, `"${key}" must be a string.`)
+  }
+
+  if (spec.curve !== undefined && !(CURVES as readonly unknown[]).includes(spec.curve)) {
+    err("curve", `"curve" must be one of ${list(CURVES)}.`)
+  }
+
+  const kpi = spec.kpi
+  if (kpi !== undefined) {
+    if (typeof kpi !== "object" || kpi === null || Array.isArray(kpi)) {
+      err("kpi", '"kpi" must be an object.', 'Example: {"value": 185, "unit": "ms", "delta": "-55%", "lowerIsBetter": true}.')
+    } else {
+      const k = kpi as Record<string, unknown>
+      if (typeof k.value !== "number" && typeof k.value !== "string") err("kpi.value", '"kpi.value" is required: a number or a string.')
+      for (const key of ["unit", "label", "delta", "caption"]) {
+        if (k[key] !== undefined && typeof k[key] !== "string") err(`kpi.${key}`, `"kpi.${key}" must be a string.`)
+      }
+      if (k.lowerIsBetter !== undefined && typeof k.lowerIsBetter !== "boolean")
+        err("kpi.lowerIsBetter", '"lowerIsBetter" must be true or false.')
+    }
+  }
+
+  if (spec.rules !== undefined) {
+    if (!Array.isArray(spec.rules)) {
+      err("rules", '"rules" must be a list.', 'Example: [{"y": 200, "label": "SLO"}, {"y": "mean"}].')
+    } else {
+      spec.rules.forEach((r, i) => {
+        const rule = r as Record<string, unknown> | null
+        if (!rule || (typeof rule.y !== "number" && rule.y !== "mean")) err(`rules[${i}].y`, '"y" must be a number or "mean".')
+        else if (rule.label !== undefined && typeof rule.label !== "string") err(`rules[${i}].label`, '"label" must be a string.')
+      })
+      if (spec.type === "donut" || spec.type === "pie") warn("rules", `"rules" do not apply to ${spec.type} charts.`)
+    }
+  }
+
+  if (spec.highlight !== undefined) {
+    const cats = [...new Set(rows.map((r) => String(r[spec.x as string] ?? "")))]
+    if (typeof spec.highlight !== "string") err("highlight", '"highlight" must be a category name.')
+    else if (!cats.includes(spec.highlight)) {
+      const s = suggest(spec.highlight, cats)
+      err(
+        "highlight",
+        `"${spec.highlight}" is not a value of "${spec.x}".`,
+        s ? `Did you mean "${s}"?` : `Values: ${list(cats.slice(0, 12))}.`,
+      )
+    }
   }
 
   const theme = spec.theme
@@ -197,9 +248,16 @@ export function validate(input: unknown): Issue[] {
         err(`theme.${key}`, `"${key}" must be a number from ${lo} to ${hi}.`)
       }
     }
-    if (t.fontFamily !== undefined && (typeof t.fontFamily !== "string" || !/^[\w\s,'"-]{1,200}$/.test(t.fontFamily))) {
-      err("theme.fontFamily", '"fontFamily" must be a CSS font list.', `Example: "Inter, Arial, sans-serif".`)
+    for (const key of OPTIONAL_COLOR_TOKENS) {
+      if (t[key] !== undefined && t[key] !== "" && !isColor(t[key])) err(`theme.${key}`, `"${key}" must be a color, or "" for none.`)
     }
+    if (t.gridDash !== undefined && (typeof t.gridDash !== "string" || !/^[\d.\s]{0,20}$/.test(t.gridDash))) {
+      err("theme.gridDash", '"gridDash" must be a dash pattern like "2 3", or "" for solid.')
+    }
+    if (t.font !== undefined && !(FONT_NAMES as unknown[]).includes(t.font)) err("theme.font", `"font" must be one of ${list(FONT_NAMES)}.`)
+    if (t.hatch !== undefined && typeof t.hatch !== "boolean") err("theme.hatch", '"hatch" must be true or false.')
+    if (t.yAxis !== undefined && !["left", "right", "none"].includes(t.yAxis as string))
+      err("theme.yAxis", '"yAxis" must be "left", "right" or "none".')
   } else if (theme !== undefined) {
     err("theme", `"theme" must be a name (${list(THEME_NAMES)}) or an object of tokens.`)
   }

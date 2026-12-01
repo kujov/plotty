@@ -49,11 +49,11 @@ before any output format. That buys three things:
 | `src/spec.ts` | Spec types. The public contract. |
 | `src/validate.ts` | Spec checks with `did you mean` and `fix` hints. |
 | `src/data.ts` | Wide or long rows to series. Coerces numeric strings. |
-| `src/theme.ts` | Theme tokens and presets (`light`, `dark`). |
+| `src/theme.ts` | Theme tokens and presets (`light`, `dark`, `midnight`, `terminal`, `paper`). |
 | `src/scale.ts` | Nice ticks, linear and band scales. |
-| `src/text.ts` | Text measurement with bundled Inter metrics, and truncation. |
+| `src/text.ts` | Text measurement with bundled Inter and Geist Mono metrics, and truncation. |
 | `src/format.ts` | Number formats: `auto`, `number`, `compact`, `percent`, `currency`. |
-| `src/layout.ts` | Header (title, subtitle) and legend. |
+| `src/layout.ts` | Header (eyebrow, title, subtitle, KPI), legends, series paints and hatching. |
 | `src/charts/` | One module per chart family. Spec + theme to scene nodes. |
 | `src/scene.ts` | Scene node types and text bounding boxes. |
 | `src/lint.ts` | Geometry and design checks on the scene. |

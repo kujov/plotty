@@ -12,6 +12,29 @@ export interface ThemeOverride extends Partial<Theme> {
   base?: ThemeName
 }
 
+export const CURVES = ["linear", "smooth", "step"] as const
+export type Curve = (typeof CURVES)[number]
+
+export interface Kpi {
+  value: number | string
+  /** Muted text after the number, e.g. "ms". */
+  unit?: string
+  /** Muted text above the number. */
+  label?: string
+  /** Change, e.g. "-32%". Leading "-" or "+" sets the arrow. */
+  delta?: string
+  /** Whether a falling number is good, e.g. latency. Colors the delta. Default false. */
+  lowerIsBetter?: boolean
+  /** Muted text under the number. */
+  caption?: string
+}
+
+export interface Rule {
+  /** Value on the value axis, or "mean" of all values. */
+  y: number | "mean"
+  label?: string
+}
+
 export interface ChartSpec {
   type: ChartType
   data: Row[]
@@ -23,8 +46,18 @@ export interface ChartSpec {
   series?: string
   /** Scatter only: numeric column mapped to point size. */
   size?: string
+  /** Small muted line above the title. */
+  eyebrow?: string
   title?: string
   subtitle?: string
+  /** Headline number above the chart. */
+  kpi?: Kpi
+  /** Reference lines across the value axis, e.g. an SLO or the mean. */
+  rules?: Rule[]
+  /** Category to draw in the accent color. Other bars turn neutral. */
+  highlight?: string
+  /** Line and area interpolation. Default "linear". */
+  curve?: Curve
   theme?: ThemeName | ThemeOverride
   width?: number
   height?: number
@@ -43,8 +76,13 @@ export const SPEC_KEYS = [
   "y",
   "series",
   "size",
+  "eyebrow",
   "title",
   "subtitle",
+  "kpi",
+  "rules",
+  "highlight",
+  "curve",
   "theme",
   "width",
   "height",

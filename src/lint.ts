@@ -43,7 +43,7 @@ export function lint(scene: Scene, spec: ChartSpec, theme: Theme): Issue[] {
   const warn = (message: string, fix?: string) => issues.push({ severity: "warning", path: "render", message, fix })
 
   const texts = scene.nodes.filter((n): n is TextNode => n.kind === "text")
-  const boxes = texts.map(textCorners)
+  const boxes = texts.map((t) => textCorners(t, scene.font))
 
   const overlaps = new Map<string, number>()
   for (let i = 0; i < texts.length; i++) {

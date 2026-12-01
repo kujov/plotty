@@ -1,4 +1,4 @@
-import { measure } from "./text"
+import { type FontName, measure } from "./text"
 
 export type Role = "title" | "subtitle" | "legend" | "x-label" | "y-label" | "value-label" | "center-label" | "grid" | "baseline" | "mark"
 
@@ -9,9 +9,9 @@ interface Base {
 }
 
 export type Node =
-  | (Base & { kind: "rect"; x: number; y: number; w: number; h: number; fill: string; r?: number })
+  | (Base & { kind: "rect"; x: number; y: number; w: number; h: number; fill: string; r?: number; stroke?: string; width?: number })
   | (Base & { kind: "line"; x1: number; y1: number; x2: number; y2: number; stroke: string; width: number; dash?: string })
-  | (Base & { kind: "path"; d: string; fill?: string; stroke?: string; width?: number; opacity?: number })
+  | (Base & { kind: "path"; d: string; fill?: string; stroke?: string; width?: number; opacity?: number; cap?: "round" | "butt" })
   | (Base & { kind: "circle"; cx: number; cy: number; r: number; fill: string; stroke?: string; width?: number; opacity?: number })
   | (Base & {
       kind: "text"
@@ -36,20 +36,32 @@ export interface Gradient {
   to: number
 }
 
+/** Diagonal hatch fill, referenced as url(#id). */
+export interface Pattern {
+  id: string
+  color: string
+}
+
 export interface Scene {
   width: number
   height: number
+  /** Card fill. */
   background: string
-  fontFamily: string
+  /** Card outline. Empty string draws none. */
+  border: string
+  /** Card corner radius. */
+  radius: number
+  font: FontName
   gradients: Gradient[]
+  patterns: Pattern[]
   nodes: Node[]
 }
 
 export type Point = [number, number]
 
 /** The 4 corners of a text node's box, rotation applied. */
-export function textCorners(t: TextNode): Point[] {
-  const w = measure(t.text, t.size, t.weight)
+export function textCorners(t: TextNode, font: FontName): Point[] {
+  const w = measure(t.text, t.size, t.weight, font)
   const h = t.size * 1.15
   const left = t.anchor === "middle" ? -w / 2 : t.anchor === "end" ? -w : 0
   const top = t.baseline === "middle" ? -h / 2 : t.baseline === "hanging" ? -t.size * 0.1 : -t.size * 0.9

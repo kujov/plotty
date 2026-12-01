@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { curvePath } from "../src/charts/common"
 import { render } from "../src/index"
 import { niceTicks } from "../src/scale"
 import { quadsOverlap, textCorners } from "../src/scene"
@@ -66,7 +67,7 @@ test("every chart type renders without errors", () => {
 })
 
 test("overlap detection handles rotated text", () => {
-  const t = (x: number, rotate = 0) => textCorners({ kind: "text", x, y: 0, text: "Long label", size: 12, fill: "#000", rotate })
+  const t = (x: number, rotate = 0) => textCorners({ kind: "text", x, y: 0, text: "Long label", size: 12, fill: "#000", rotate }, "sans")
   expect(quadsOverlap(t(0), t(20))).toBe(true)
   expect(quadsOverlap(t(0), t(200))).toBe(false)
   expect(quadsOverlap(t(0, -40), t(30, -40))).toBe(false)
@@ -87,4 +88,48 @@ test("theme tokens cannot inject markup into the SVG", () => {
   const titled = render({ ...bar, title: "<script>alert(1)</script>", theme: { palette: ["rgb(10, 20, 30)", "teal"] } })
   expect(titled.ok).toBe(true)
   if (titled.ok) expect(titled.svg).not.toContain("<script>")
+})
+
+test("rules, kpi, highlight and curve render, and typos get hints", () => {
+  const spec = {
+    ...bar,
+    kpi: { value: 15, unit: "ms", delta: "-20%", lowerIsBetter: true },
+    rules: [{ y: "mean" }, { y: 25, label: "SLO" }],
+    highlight: "Feb",
+  }
+  const r = render(spec)
+  expect(r.ok).toBe(true)
+  if (r.ok) {
+    const texts = r.scene.nodes.filter((n) => n.kind === "text").map((n) => (n as { text: string }).text)
+    expect(texts).toEqual(expect.arrayContaining(["Avg 15", "SLO 25", "↘ -20%"]))
+  }
+  expect(validate({ ...bar, highlight: "Fbe" }).find((i) => i.path === "highlight")?.fix).toBe('Did you mean "Feb"?')
+  expect(validate({ ...bar, rules: [{ y: "avg" }] })[0]?.path).toBe("rules[0].y")
+  expect(validate({ ...bar, curve: "bezier" })[0]?.path).toBe("curve")
+})
+
+test("smooth curves stay within the data range", () => {
+  const ys = [10, 10, 80, 80, 20]
+  const d = curvePath(
+    ys.map((y, i) => [i * 10, y] as [number, number]),
+    "smooth",
+  )
+  const nums = [...d.matchAll(/,(-?[\d.]+)/g)].map((m) => Number(m[1]))
+  expect(Math.min(...nums)).toBeGreaterThanOrEqual(10)
+  expect(Math.max(...nums)).toBeLessThanOrEqual(80)
+})
+
+test("every theme renders without lint issues on a basic chart", () => {
+  for (const theme of ["light", "dark", "midnight", "terminal", "paper"]) {
+    const r = render({
+      ...bar,
+      y: ["v", "w"],
+      data: [
+        { m: "Jan", v: 10, w: 4 },
+        { m: "Feb", v: 20, w: 9 },
+      ],
+      theme,
+    })
+    expect(r.issues).toEqual([])
+  }
 })

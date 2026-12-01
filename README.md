@@ -1,15 +1,18 @@
 <div align="center">
 
-# plotty
+<img src="docs/img/logo.png" alt="plotty" width="440">
 
-**Beautiful charts for AI agents.**<br>
-Your agent writes a tiny JSON spec. plotty draws a chart that looks designed, then tells the agent what's wrong with it.
+---
+
+Beautiful charts for AI agents. JSON in, a designed chart out, plus what's wrong with it.
+
+[Install](#install) • [Charts](#what-it-draws) • [Self-check](#the-agent-checks-its-own-work) • [Themes](#make-it-yours) • [Roadmap](#next-performance-charts)
 
 <br>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.png">
-  <img src="docs/img/hero-light.png" alt="Line chart: API latency p95 and p50 dropping after a query cache shipped" width="880">
+  <img src="docs/img/hero-light.png" alt="Area chart card: Checkout API p95 latency 185 ms, down 55 percent, under a 250 ms SLO line" width="880">
 </picture>
 
 </div>
@@ -47,41 +50,41 @@ Charts saved with `out` stay inside `PLOTTY_OUT_DIR`, which defaults to the fold
 <td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/throughput-dark.png">
-  <img src="docs/img/throughput-light.png" alt="Grouped bar chart: throughput before vs after per endpoint">
+  <img src="docs/img/throughput-light.png" alt="Grouped bars: throughput after vs before">
 </picture>
 </td>
 <td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/hotspots-dark.png">
-  <img src="docs/img/hotspots-light.png" alt="Horizontal bar chart: self time per function">
+  <img src="docs/img/hotspots-light.png" alt="Horizontal bars with db.query highlighted">
 </picture>
 </td>
 </tr>
 <tr>
-<td>
+<td width="50%">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/build-dark.png">
-  <img src="docs/img/build-light.png" alt="Stacked bar chart: CI build time by phase">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/daily-dark.png">
+  <img src="docs/img/daily-light.png" alt="Bars with a KPI, a mean line and Saturday highlighted">
 </picture>
 </td>
-<td>
+<td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/memory-dark.png">
-  <img src="docs/img/memory-light.png" alt="Area chart: heap during a load test">
+  <img src="docs/img/memory-light.png" alt="Smooth area with a budget line">
 </picture>
 </td>
 </tr>
 <tr>
-<td>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/bundles-dark.png">
-  <img src="docs/img/bundles-light.png" alt="Bubble scatter: bundle size vs time to interactive">
-</picture>
-</td>
-<td>
+<td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/cpu-dark.png">
-  <img src="docs/img/cpu-light.png" alt="Donut chart: CPU time by subsystem">
+  <img src="docs/img/cpu-light.png" alt="Donut with a table legend">
+</picture>
+</td>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/build-dark.png">
+  <img src="docs/img/build-light.png" alt="Stacked bars: CI build time by phase">
 </picture>
 </td>
 </tr>
@@ -91,26 +94,30 @@ Charts saved with `out` stay inside `PLOTTY_OUT_DIR`, which defaults to the fold
 
 ## One spec, no styling
 
-This is the whole input for the "Where the time goes" chart above:
+This is the whole input for the hero chart:
 
 ```json
 {
-  "type": "bar",
-  "horizontal": true,
-  "title": "Where the time goes",
-  "subtitle": "Self time per request, ms",
-  "data": [
-    { "fn": "db.query", "ms": 41.2 },
-    { "fn": "JSON.parse", "ms": 18.6 },
-    { "fn": "renderTemplate", "ms": 12.1 }
-  ],
-  "x": "fn",
-  "y": "ms"
+  "type": "area",
+  "curve": "smooth",
+  "title": "Checkout API",
+  "subtitle": "p95 latency after the query cache shipped",
+  "kpi": { "value": 185, "unit": "ms", "delta": "-55%", "lowerIsBetter": true },
+  "rules": [{ "y": 250, "label": "SLO" }],
+  "data": [{ "day": "Nov 18", "p95": 412 }, { "day": "Nov 19", "p95": 405 }],
+  "x": "day",
+  "y": "p95"
 }
 ```
 
-Spacing, ticks, number formats, value labels, legends and colors are decided for you. Long labels tilt, then thin out, then
-truncate. Bars start at zero. Lines zoom in when the data sits far from zero.
+Spacing, ticks, number formats, legends and colors are decided for you. Long labels tilt or thin out. Bars start at zero.
+
+Built for performance work:
+
+- `kpi`: the headline number, with a delta colored by whether lower is better
+- `rules`: reference lines like an SLO, a budget, or `"mean"`
+- `highlight`: put the hot path in the accent color and the rest in neutral
+- `curve`: `linear`, `smooth` (monotone, never overshoots) or `step`
 
 ## The agent checks its own work
 
@@ -134,22 +141,28 @@ warn render: 11 slices are hard to compare. Fix: Group small slices into "Other"
 
 ## Make it yours
 
-<img src="docs/img/custom.png" alt="Bar chart with a custom coral palette and round corners on dark" width="440" align="right">
+Five built-in themes. `light` and `dark` are shown above.
 
-Pick `light`, `dark` or `paper`, or override any token:
+<table>
+<tr>
+<td width="62%"><img src="docs/img/midnight.png" alt="midnight theme: pure black, large title, dotted grid, indigo area"></td>
+<td width="38%"><img src="docs/img/terminal.png" alt="terminal theme: mono type, hairline frame, orange and hatched bars"></td>
+</tr>
+<tr>
+<td><code>midnight</code>: pure black, big title, dotted grid</td>
+<td><code>terminal</code>: mono, hairlines, hatching</td>
+</tr>
+</table>
+
+Or override any token:
 
 ```json
-"theme": {
-  "base": "dark",
-  "palette": ["#FF6B4A"],
-  "radius": 10
-}
+"theme": { "base": "dark", "palette": ["#FF6B4A", "#8B8B92"], "radius": 8, "yAxis": "left" }
 ```
 
-Tokens: `background`, `foreground`, `muted`, `grid`, `axis`, `palette`, `fontSize`, `titleSize`, `radius`, `padding`,
-`lineWidth`.
-
-<br clear="right">
+Tokens: `background` `border` `cardRadius` `foreground` `muted` `grid` `gridDash` `axis` `neutral` `palette` `titleMark`
+`positive` `negative` `font` (`sans` Inter or `mono` Geist Mono) `fontSize` `titleSize` `titleWeight` `kpiSize` `radius`
+`padding` `lineWidth` `hatch` `yAxis`.
 
 ## CLI and library
 
@@ -168,7 +181,7 @@ console.log(result.issues)
 ```
 
 No browser and no canvas: layout is pure TypeScript, and PNGs come from [resvg](https://github.com/linebender/resvg) with
-bundled Inter.
+bundled fonts.
 
 ## Next: performance charts
 
@@ -187,7 +200,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works.
 bun install
 bun test
 bun run format
-bun scripts/showcase.ts    # regenerates the images in this README
+bun scripts/showcase.ts    # regenerates the charts in this README
+bun scripts/logo.ts        # regenerates the logo
 ```
 
-Inter is bundled under the SIL Open Font License (`fonts/OFL.txt`).
+Inter and Geist Mono are bundled under the SIL Open Font License (`fonts/*-OFL.txt`).

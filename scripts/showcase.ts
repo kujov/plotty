@@ -20,39 +20,54 @@ const days = [
   "Dec 1",
 ]
 const p95 = [412, 405, 431, 398, 420, 415, 402, 288, 214, 196, 201, 188, 192, 185]
-const p50 = [138, 135, 142, 131, 139, 137, 133, 96, 74, 70, 72, 68, 69, 66]
+
+// Deterministic noise so the images only change when the code does.
+let seed = 7
+const rand = () => {
+  seed = (seed * 16807) % 2147483647
+  return seed / 2147483647
+}
+const growth = Array.from({ length: 140 }, (_, i) => {
+  const trend = 40 + i * 0.5 + (i > 95 ? (i - 95) ** 1.55 : 0)
+  const spike = rand() > 0.94 ? 25 + rand() * 30 : 0
+  return { week: `W${i + 1}`, workspaces: Math.round(trend + (rand() - 0.5) * 14 + spike) }
+})
 
 const showcase: Record<string, Record<string, unknown>> = {
   hero: {
-    type: "line",
-    title: "API latency after the query cache shipped",
-    subtitle: "GET /search, ms",
-    data: days.map((d, i) => ({ day: d, p95: p95[i], p50: p50[i] })),
+    type: "area",
+    curve: "smooth",
+    title: "Checkout API",
+    subtitle: "p95 latency after the query cache shipped",
+    kpi: { value: 185, unit: "ms", delta: "-55%", lowerIsBetter: true, caption: "Nov 18 to Dec 1, 2026" },
+    rules: [{ y: 250, label: "SLO" }],
+    data: days.map((d, i) => ({ day: d, p95: p95[i] })),
     x: "day",
-    y: ["p95", "p50"],
+    y: "p95",
     width: 880,
-    height: 420,
+    height: 460,
   },
   throughput: {
     type: "bar",
-    title: "Throughput, before vs after",
-    subtitle: "Requests per second",
+    title: "Throughput",
+    subtitle: "Requests per second, after vs before",
     data: [
-      { endpoint: "/search", Before: 1840, After: 4120 },
-      { endpoint: "/feed", Before: 2650, After: 3900 },
-      { endpoint: "/auth", Before: 5200, After: 5480 },
-      { endpoint: "/upload", Before: 610, After: 1430 },
+      { endpoint: "/search", After: 4120, Before: 1840 },
+      { endpoint: "/feed", After: 3900, Before: 2650 },
+      { endpoint: "/auth", After: 5480, Before: 5200 },
+      { endpoint: "/upload", After: 1430, Before: 610 },
     ],
     x: "endpoint",
-    y: ["Before", "After"],
+    y: ["After", "Before"],
     width: 560,
-    height: 380,
+    height: 400,
   },
   hotspots: {
     type: "bar",
     horizontal: true,
     title: "Where the time goes",
     subtitle: "Self time per request, ms",
+    highlight: "db.query",
     data: [
       { fn: "db.query", ms: 41.2 },
       { fn: "JSON.parse", ms: 18.6 },
@@ -63,12 +78,14 @@ const showcase: Record<string, Record<string, unknown>> = {
     x: "fn",
     y: "ms",
     width: 560,
-    height: 380,
+    height: 400,
   },
   memory: {
     type: "area",
+    curve: "smooth",
     title: "Heap during load test",
     subtitle: "MB, 1k concurrent users",
+    rules: [{ y: 350, label: "Budget" }],
     data: ["0s", "30s", "60s", "90s", "120s", "150s", "180s", "210s", "240s", "270s", "300s"].map((t, i) => ({
       t,
       heap: [120, 184, 236, 271, 298, 305, 311, 309, 302, 296, 290][i],
@@ -76,7 +93,35 @@ const showcase: Record<string, Record<string, unknown>> = {
     x: "t",
     y: "heap",
     width: 560,
-    height: 380,
+    height: 400,
+  },
+  daily: {
+    type: "bar",
+    title: "Slow queries",
+    kpi: { label: "Daily average", value: 47, unit: "queries", caption: "Sep 15 to 21, 2026" },
+    rules: [{ y: "mean" }],
+    highlight: "Sat",
+    data: ["Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"].map((d, i) => ({ d, n: [42, 58, 22, 38, 86, 66, 18][i] })),
+    x: "d",
+    y: "n",
+    width: 560,
+    height: 400,
+  },
+  cpu: {
+    type: "donut",
+    title: "CPU time by subsystem",
+    subtitle: "Sampled over 60s",
+    data: [
+      { part: "Query engine", ms: 4210 },
+      { part: "Serialization", ms: 1880 },
+      { part: "GC", ms: 1140 },
+      { part: "Networking", ms: 690 },
+      { part: "Other", ms: 380 },
+    ],
+    x: "part",
+    y: "ms",
+    width: 560,
+    height: 400,
   },
   build: {
     type: "bar",
@@ -93,22 +138,7 @@ const showcase: Record<string, Record<string, unknown>> = {
     y: "s",
     series: "phase",
     width: 560,
-    height: 380,
-  },
-  cpu: {
-    type: "donut",
-    title: "CPU time by subsystem",
-    data: [
-      { part: "Query engine", ms: 4210 },
-      { part: "Serialization", ms: 1880 },
-      { part: "GC", ms: 1140 },
-      { part: "Networking", ms: 690 },
-      { part: "Other", ms: 380 },
-    ],
-    x: "part",
-    y: "ms",
-    width: 560,
-    height: 380,
+    height: 400,
   },
   bundles: {
     type: "scatter",
@@ -130,23 +160,35 @@ const showcase: Record<string, Record<string, unknown>> = {
     size: "req",
     series: "app",
     width: 560,
-    height: 380,
+    height: 400,
   },
-  custom: {
+  midnight: {
+    type: "area",
+    theme: "midnight",
+    eyebrow: "Numbers",
+    title: "New workspace creation",
+    data: growth,
+    x: "week",
+    y: "workspaces",
+    width: 880,
+    height: 480,
+  },
+  terminal: {
     type: "bar",
+    theme: "terminal",
     title: "Cold start by runtime",
-    subtitle: "ms, lower is better",
+    subtitle: "ms, p50 vs p99, lower is better",
     data: [
-      { rt: "Bun", ms: 8 },
-      { rt: "Deno", ms: 21 },
-      { rt: "Node", ms: 42 },
-      { rt: "Python", ms: 31 },
+      { rt: "bun", p50: 8, p99: 14 },
+      { rt: "deno", p50: 21, p99: 33 },
+      { rt: "node", p50: 42, p99: 61 },
+      { rt: "python", p50: 31, p99: 52 },
     ],
     x: "rt",
-    y: "ms",
-    theme: { base: "dark", palette: ["#FF6B4A"], radius: 10 },
+    y: ["p50", "p99"],
+    labels: true,
     width: 560,
-    height: 380,
+    height: 400,
   },
 }
 
